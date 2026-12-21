@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur STI2D — Falstad</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">⚡ Simulateur STI2D <small>moteur Falstad · version 1.0</small></div>
+  <label class="sel" title="Choisir une activité prête à l'emploi ou un circuit vide">Activité
+    <select id="actSelect"></select>
+  </label>
+  <div class="spacer"></div>
+  <span id="modeBadge" class="badge"></span>
+  <button id="btnMode" class="ghost"></button>
+  <button id="btnHelp" class="ghost" title="Prise en main du simulateur">? Aide</button>
+  <button id="btnPanel" class="ghost" title="Masquer ou afficher le panneau de droite">⇥</button>
+</header>
+
+<main>
+  <section id="simwrap"><iframe id="sim" title="Simulateur de circuits"></iframe></section>
+  <div id="splitter" title="Faire glisser pour élargir ou réduire le panneau"></div>
+  <aside id="panel">
+    <nav id="tabs">
+      <button data-tab="activite" title="Consignes et questions">Activité</button>
+      <button data-tab="composants" title="Ajouter des composants au schéma">Composants</button>
+      <button data-tab="code" title="Programmer une carte Arduino ou ESP32">Programmer</button>
+      <button data-tab="mesures" title="Valeurs, courbes, relevés et diagramme de Bode">Mesures</button>
+      <button data-tab="prof" title="Préparer une activité pour les élèves">Professeur</button>
+    </nav>
+
+    <!-- ACTIVITÉ -->
+    <div class="tab" id="tab-activite">
+      <h2 id="aTitre"></h2>
+      <p class="meta" id="aMeta"></p>
+      <div id="aObjectifs" class="box"></div>
+      <h3>Consignes</h3>
+      <ol id="aConsignes"></ol>
+      <div id="aQuestionsWrap">
+        <h3>Questions</h3>
+        <label class="field">Nom et prénom <input id="eleveNom" autocomplete="off"></label>
+        <div id="aQuestions"></div>
+        <div class="row wrap">
+          <button id="btnVerifier">Vérifier mes réponses</button>
+          <button id="btnExportRep" class="ghost" title="Fichier à rendre au professeur (ouvrable avec Excel)">Exporter mes réponses</button>
+        </div>
+      </div>
+      <div class="row"><button id="btnResetCircuit" class="ghost" title="Revenir au schéma fourni par le professeur">Recharger le schéma de départ</button></div>
+    </div>
+
+    <!-- COMPOSANTS -->
+    <div class="tab" id="tab-composants">
+      <div class="row wrap">
+        <label class="check" title="Symboles des normes françaises (NF / IEC)"><input type="checkbox" id="optNF" checked> Symboles NF</label>
+        <label class="check" title="Afficher R1, C1, G1… à côté des composants"><input type="checkbox" id="optTags" checked> Repères (R1, C1…)</label>
+        <label class="check" title="Pour imprimer ou faire une capture claire"><input type="checkbox" id="optWhite"> Fond blanc</label>
+      </div>
+      <div class="howto" id="palHint"><b>Pour ajouter un composant :</b> cliquez sur son nom, puis cliquez-glissez dans le schéma pour le dessiner. <b>Pour changer une valeur :</b> double-cliquez sur le composant.</div>
+      <input id="libSearch" class="search" placeholder="Rechercher un composant : résistance, BC547, 555, LED verte…">
+      <div class="row wrap"><button class="tool" data-tool="Select" title="Sélectionner et déplacer un composant">↖ Sélection</button><button class="tool" data-tool="WireElm" title="Tracer un fil entre deux points">╱ Fil</button><button class="tool" data-tool="DragAll" title="Déplacer tout le schéma">✥ Déplacer le schéma</button></div>
+      <h3>Composants courants</h3>
+      <div id="palette"></div>
+      <h3>Composants réels <span class="hint">(références du commerce)</span></h3>
+      <div id="library"></div>
+      <h3>Tous les composants</h3>
+      <div id="catalog"></div>
+      <div id="pinSection">
+        <h3>Broches d'une carte programmable</h3>
+        <p class="hint">À relier au circuit pour qu'un programme (onglet Programmer) puisse le commander ou le lire.</p>
+        <div class="row wrap">
+          <select id="pinBoard" title="Carte utilisée"><option value="uno">Arduino Uno</option><option value="esp32">ESP32</option></select>
+          <input id="pinName" class="short" value="D13" title="Nom de la broche : D2 à D13, A0 à A5 (Uno) ou GPIO2… (ESP32)">
+          <select id="pinDir" title="Sortie : le programme commande. Entrée : le programme lit."><option value="out">Sortie (commande)</option><option value="in">Entrée (lecture)</option></select>
+          <button id="btnAddPin">Ajouter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRAMMER -->
+    <div class="tab" id="tab-code">
+      <div class="row wrap">
+        <select id="codeBoard" title="Carte et langage"><option value="uno">Arduino Uno (C++)</option><option value="esp32">ESP32 (MicroPython)</option></select>
+        <select id="codeExemple" title="Charger un programme d'exemple"><option value="">Exemples…</option></select>
+      </div>
+      <textarea id="codeEdit" spellcheck="false" aria-label="Programme"></textarea>
+      <div class="row wrap">
+        <button id="btnRun" title="Repart de zéro : circuit réinitialisé, programme lancé">▶ Lancer</button>
+        <button id="btnReload" class="ghost" title="Applique vos modifications sans réinitialiser le circuit">⟳ Appliquer les modifications</button>
+        <button id="btnStop" class="ghost">■ Arrêter</button>
+        <label class="check" title="Coché : vrai signal en créneaux. Décoché : tension moyenne (plus fluide)"><input type="checkbox" id="optPWM" checked> PWM réel</label>
+      </div>
+      <div id="codeStatus" class="status">Arrêté</div>
+      <div id="pinsState"></div>
+      <div class="row between"><h3>Moniteur série</h3><button id="btnSerialClear" class="ghost small">Effacer</button></div>
+      <pre id="serial"></pre>
+      <details class="hint"><summary>Fonctions disponibles</summary>
+        <p><b>Arduino</b> : pinMode, digitalWrite, digitalRead, analogRead, analogWrite, tone, noTone, delay, delayMicroseconds, millis, micros, map, constrain, random, Serial.begin / print / println. Les pauses suivent le temps simulé.</p>
+        <p><b>ESP32 MicroPython</b> : Pin (OUT, IN, PULL_UP, value, on, off), ADC (read, read_u16), PWM (freq, duty, duty_u16), time.sleep, sleep_ms, ticks_ms, print.</p>
+        <p>Les broches se placent depuis l'onglet Composants (rubrique « Broches d'une carte programmable »).</p>
+      </details>
+    </div>
+
+    <!-- MESURES (+ Bode) -->
+    <div class="tab" id="tab-mesures">
+      <div class="seg" id="mesSeg">
+        <button data-seg="courbes" title="Enregistrer des grandeurs au cours du temps">Courbes</button>
+        <button data-seg="releve" title="Relever des valeurs point par point, par exemple pour tracer U = f(I)">Relevé point par point</button>
+        <button data-seg="bode" title="Gain et phase en fonction de la fréquence">Diagramme de Bode</button>
+      </div>
+
+      <div id="mesChan">
+        <p class="hint">Cochez les grandeurs à mesurer. Survolez une ligne pour voir le composant en jaune dans le schéma.</p>
+        <div id="chanList"></div>
+      </div>
+
+      <div class="segpane" id="seg-courbes">
+        <div class="row wrap">
+          <label title="Intervalle de temps entre deux mesures">Une mesure toutes les <input id="recPeriod" class="short" value="1"> ms</label>
+          <button id="btnRec">● Enregistrer</button>
+          <button id="btnRecCSV" class="ghost" title="Fichier ouvrable avec Excel ou LibreOffice">Exporter (tableur)</button>
+        </div>
+        <div id="recInfo" class="hint"></div>
+        <canvas id="recPlot" class="plot"></canvas>
+      </div>
+
+      <div class="segpane" id="seg-releve">
+        <div class="howto">Réglez le circuit (valeur d'un composant, position d'un curseur…), puis cliquez sur « Ajouter un point ». Recommencez pour chaque mesure.</div>
+        <div class="row wrap"><button id="btnPoint">+ Ajouter un point</button><button id="btnPointsCSV" class="ghost">Exporter (tableur)</button><button id="btnPointsClear" class="ghost">Vider</button></div>
+        <div id="points"></div>
+      </div>
+
+      <div class="segpane" id="seg-bode">
+        <div class="howto"><b>1.</b> Choisissez la source qui va envoyer le signal (elle balaie les fréquences à la place de son réglage). <b>2.</b> Choisissez le point d'entrée et le point de sortie. <b>3.</b> Lancez.</div>
+        <div class="grid2">
+          <label title="Source du circuit utilisée comme générateur pendant le balayage">Générateur <select id="bodeGen"></select></label>
+          <label>&nbsp;<button id="btnBodeAddGen" class="ghost small" type="button">+ Ajouter un générateur</button></label>
+          <label title="Tension de référence (Ve)">Entrée (Ve) <select id="bodeVe"></select></label>
+          <label title="Tension mesurée en sortie (Vs) : étiquette, sortie analogique ou voltmètre">Sortie (Vs) <select id="bodeVs"></select></label>
+          <label>Fréquence mini (Hz) <input id="bodeFmin" value="10"></label>
+          <label>Fréquence maxi (Hz) <input id="bodeFmax" value="100000"></label>
+          <label title="Plus de points = courbe plus précise mais plus lente">Points par décade <input id="bodePpd" value="5"></label>
+          <label title="Amplitude du signal envoyé">Amplitude (V) <input id="bodeAmp" value="1"></label>
+        </div>
+        <div class="row wrap"><button id="btnBode">▶ Lancer le balayage</button><button id="btnBodeStop" class="ghost">■ Arrêter</button><button id="btnBodeCSV" class="ghost">Exporter (tableur)</button></div>
+        <div id="bodeInfo" class="status"></div>
+        <canvas id="bodeGain" class="plot"></canvas>
+        <canvas id="bodePhase" class="plot"></canvas>
+      </div>
+    </div>
+
+    <!-- PROFESSEUR -->
+    <div class="tab" id="tab-prof">
+      <div class="howto">Préparez l'activité avec le schéma affiché, puis donnez le lien aux élèves. Rien n'est envoyé sur Internet : tout est contenu dans le lien ou dans le fichier.</div>
+      <label class="field">Titre <input id="pTitre"></label>
+      <div class="grid2">
+        <label class="field">Niveau <input id="pNiveau"></label>
+        <label class="field">Durée <input id="pDuree"></label>
+      </div>
+      <label class="field">Objectif <textarea id="pObjectifs" rows="2"></textarea></label>
+      <label class="field">Consignes (une par ligne) <textarea id="pConsignes" rows="5"></textarea></label>
+      <h3>Questions</h3>
+      <div id="pQuestions"></div>
+      <button id="btnAddQ" class="ghost small">+ Ajouter une question</button>
+
+      <h3>Composants autorisés</h3>
+      <label class="check"><input type="checkbox" id="pAllowAll" checked> Tous les composants (pas de restriction)</label>
+      <div id="pAllowed" class="checkgrid"></div>
+
+      <h3>Options</h3>
+      <div class="checkgrid">
+        <label class="check"><input type="checkbox" id="pEditable" checked> Schéma modifiable</label>
+        <label class="check"><input type="checkbox" id="pNF" checked> Symboles NF</label>
+        <label class="check"><input type="checkbox" id="pWithCode"> Inclure le programme</label>
+        <label class="check"><input type="checkbox" id="pWithBode"> Inclure les réglages du Bode</label>
+      </div>
+      <h3>Onglets visibles pour l'élève</h3>
+      <div class="checkgrid" id="pTabs"></div>
+      <label class="field">Code professeur (facultatif, pour repasser en mode professeur) <input id="pCode" type="password" autocomplete="new-password"></label>
+
+      <div class="row wrap">
+        <button id="btnTestEleve">Tester en mode élève</button>
+        <button id="btnLien">Copier le lien élève</button>
+        <button id="btnSaveJson" class="ghost">Télécharger le fichier</button>
+        <label class="ghost filebtn">Ouvrir un fichier<input type="file" id="fileJson" accept=".json,application/json"></label>
+        <button id="btnNew" class="ghost">Nouvelle activité</button>
+      </div>
+      <div id="lienOut" class="hint"></div>
+    </div>
+  </aside>
+</main>
+
+<div id="help" hidden>
+  <div class="helpbox">
+    <div class="row between"><h2>Prise en main</h2><button id="btnHelpClose" class="ghost small">Fermer</button></div>
+    <ol>
+      <li><b>Lire l'activité</b> : onglet Activité (consignes et questions).</li>
+      <li><b>Ajouter un composant</b> : onglet Composants, cliquez sur son nom puis cliquez-glissez dans le schéma.</li>
+      <li><b>Changer une valeur</b> : double-cliquez sur le composant dans le schéma.</li>
+      <li><b>Relier</b> : bouton « Fil », puis tracez entre deux points.</li>
+      <li><b>Mesurer</b> : onglet Mesures, cochez les grandeurs. Les repères R1, C1, G1… sont écrits dans le schéma.</li>
+      <li><b>Programmer</b> : placez une broche (onglet Composants), puis lancez votre programme (onglet Programmer).</li>
+      <li><b>Démarrer ou arrêter la simulation</b> : bouton « MARCHE / arrêt » en haut du schéma.</li>
+    </ol>
+    <p class="hint">Astuce : survoler un bouton affiche une explication.</p>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="lib/lz-string.min.js"></script>
+<script src="js/transpile.js"></script>
+<script src="js/runtime.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/measures.js"></script>
+<script src="js/bode.js"></script>
+<script src="js/library.js"></script>
+<script src="js/examples.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
