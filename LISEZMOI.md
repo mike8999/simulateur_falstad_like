@@ -1,6 +1,6 @@
 # Simulateur STI2D (surcouche Falstad) — version 1.0
 
-En ligne : https://mike8999.github.io/simulateur-sti2d/
+En ligne : https://mike8999.github.io/simulateur_falstad_like/
 
 ## Utiliser hors ligne sur un PC Windows
 1. Décompresser le dossier.
