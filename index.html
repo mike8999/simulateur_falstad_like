@@ -16,6 +16,7 @@
   <span id="modeBadge" class="badge"></span>
   <button id="btnMode" class="ghost"></button>
   <button id="btnHelp" class="ghost" title="Prise en main du simulateur">? Aide</button>
+  <button id="btnLicence" class="ghost" title="Auteurs, licence libre et code source">Licence</button>
   <button id="btnPanel" class="ghost" title="Masquer ou afficher le panneau de droite">⇥</button>
 </header>
 
@@ -204,6 +205,10 @@
       <li><b>Démarrer ou arrêter la simulation</b> : bouton « MARCHE / arrêt » en haut du schéma.</li>
     </ol>
     <p class="hint">Astuce : survoler un bouton affiche une explication.</p>
+    <h3 id="licence">Auteurs et licence</h3>
+    <p>Ce simulateur est une version modifiée de <b>Falstad / CircuitJS</b>, créé par <a href="https://www.falstad.com/circuit/" target="_blank" rel="noopener">Paul Falstad</a> et porté en JavaScript par <a href="https://github.com/sharpie7/circuitjs1" target="_blank" rel="noopener">Iain Sharp</a>. Code d'origine : <a href="https://github.com/pfalstad/circuitjs1" target="_blank" rel="noopener">pfalstad/circuitjs1</a>.</p>
+    <p>Adaptation STI2D (décembre 2026) : mike8999. Symboles NF, activités, mode élève, mesures, diagramme de Bode, Arduino et ESP32.</p>
+    <p>Logiciel libre sous <a href="sources/COPYING.txt" target="_blank">licence GNU GPL version 2</a> ou ultérieure : chacun peut l'utiliser, le modifier et le partager aux mêmes conditions. Il est fourni sans aucune garantie. <a href="https://github.com/mike8999/simulateur_falstad_like" target="_blank" rel="noopener">Code source de cette version</a>.</p>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -217,5 +222,11 @@
 <script src="js/library.js"></script>
 <script src="js/examples.js"></script>
 <script src="js/app.js"></script>
+<script>
+document.getElementById('btnLicence').addEventListener('click', () => {
+  document.getElementById('help').hidden = false;
+  document.getElementById('licence').scrollIntoView();
+});
+</script>
 </body>
 </html>

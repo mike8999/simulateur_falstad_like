@@ -21,5 +21,7 @@ Le simulateur ne fonctionne pas en ouvrant `index.html` par double-clic : il doi
 - Modèles réels : LED 5 mm (rouge, orange, jaune, verte, bleue, blanche, IR), 1N4007, zeners 3,3 / 5,1 / 12 V, BC547B, BC557B, 2N2222A, BD139, TIP31C, 2N7000, IRLZ44N, IRF540N, IRF9540N (modèles simplifiés).
 - Correction : changer le pas de calcul depuis l'extérieur recalcule les condensateurs (nécessaire au Bode).
 
-## Licence
-Falstad / CircuitJS est sous licence GNU GPL v2 ou ultérieure ; cette version modifiée l'est aussi. Le correctif des sources est fourni dans `sources/`.
+## Auteurs et licence
+Falstad / CircuitJS : Paul Falstad (http://www.falstad.com/) et Iain Sharp (http://lushprojects.com/). Adaptation STI2D (décembre 2026) : mike8999.
+
+Falstad / CircuitJS est sous licence GNU GPL v2 ou ultérieure ; cette version modifiée l'est aussi. Texte complet dans `LICENSE`. Le correctif des sources est fourni dans `sources/`.
