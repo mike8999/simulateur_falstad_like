@@ -139,3 +139,8 @@ body.dragging { user-select: none; cursor: col-resize; }
 .helpbox li { margin: 7px 0; line-height: 1.4; }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #f2b705; outline-offset: 1px; }
 @media (max-width: 1400px) { header .brand small { display: none; } header select { max-width: 230px; } }
+/* conditions extérieures (énergies renouvelables) */
+.box.env { display: flex; flex-direction: column; gap: 6px; }
+.envrow label { display: flex; align-items: center; gap: 8px; }
+.envrow input[type=range] { flex: 1; min-width: 70px; }
+.envrow output { min-width: 80px; font-variant-numeric: tabular-nums; font-weight: 600; }

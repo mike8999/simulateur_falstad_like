@@ -10,7 +10,23 @@
     BatteryElm: ['B', 'Pile'], RailElm: ['G', 'Rail'], SweepElm: ['G', 'Source à balayage'], CurrentElm: ['I', 'Source de courant'],
     AmmeterElm: ['A', 'Ampèremètre'], ProbeElm: ['V', 'Voltmètre'], PotElm: ['P', 'Potentiomètre'],
     LampElm: ['H', 'Lampe'], DCMotorElm: ['MCC', 'Moteur'], ThermistorNTCElm: ['CTN', 'CTN'], LDRElm: ['LDR', 'LDR'],
-    SwitchElm: ['K', 'Interrupteur'], PushSwitchElm: ['BP', 'Bouton poussoir'], Switch2Elm: ['K', 'Inverseur']
+    SwitchElm: ['K', 'Interrupteur'], PushSwitchElm: ['BP', 'Bouton poussoir'], Switch2Elm: ['K', 'Inverseur'],
+    // électrotechnique et énergies renouvelables (pas de U/I global pour les appareils multipolaires)
+    SectionneurElm: ['Q', 'Sectionneur', 'pole'], DisjoncteurElm: ['Q', 'Disjoncteur', 'pole'], MotorProtectionSwitchElm: ['Q', 'Disjoncteur moteur', 'pole'],
+    ThreePhaseMotorElm: ['M', 'Moteur triphasé', 'pole'], MoteurMonoElm: ['M', 'Moteur monophasé'],
+    PanneauPVElm: ['PV', 'Panneau photovoltaïque'], EolienneElm: ['EOL', 'Éolienne'], BatterieStiElm: ['BAT', 'Batterie'],
+    RegulateurMPPTElm: ['REG', 'Régulateur MPPT', 'pole'], OnduleurElm: ['OND', 'Onduleur', 'pole']
+  };
+  // grandeurs propres à certains composants : [clé getParam, nom, unité]
+  const EXTRA = {
+    ThreePhaseMotorElm: [['n', 'n', 'tr/min'], ['I', 'Ieff', 'A'], ['T', 'C', 'N·m']],
+    MoteurMonoElm: [['n', 'n', 'tr/min'], ['I', 'Ieff', 'A'], ['T', 'C', 'N·m']],
+    DisjoncteurElm: [['fuite', 'Ifuite', 'A']],
+    PanneauPVElm: [['P', 'P', 'W'], ['G', 'G', 'W/m²'], ['E', 'E', 'Wh']],
+    EolienneElm: [['P', 'P', 'W'], ['vent', 'vent', 'm/s'], ['E', 'E', 'Wh']],
+    BatterieStiElm: [['SOC', 'charge', '%'], ['Ech', 'E reçue', 'Wh'], ['Edech', 'E fournie', 'Wh']],
+    RegulateurMPPTElm: [['Uin', 'Ue', 'V'], ['Iin', 'Ie', 'A'], ['Pin', 'Pe', 'W'], ['Uout', 'Us', 'V'], ['Iout', 'Is', 'A'], ['Pout', 'Ps', 'W']],
+    OnduleurElm: [['Udc', 'U=', 'V'], ['Idc', 'I=', 'A'], ['Pdc', 'P=', 'W'], ['Pac', 'P~', 'W'], ['E', 'E', 'Wh']]
   };
 
   const Sim = {
@@ -82,7 +98,8 @@
           try { e.setTag('S' + count.S); } catch (x) { }
           this.points[this.points.length - 1].el = e;
         } else if (TYPE_FR[t]) {
-          const [pre, lib] = TYPE_FR[t];
+          let [pre, lib, kind] = TYPE_FR[t];
+          if (t === 'SwitchElm') { try { if (/push|poussoir/i.test(e.getInfo()[0])) { pre = 'S'; lib = 'Bouton poussoir'; } } catch (x) { } }
           count[pre] = (count[pre] || 0) + 1;
           const nom = pre + count[pre];
           let info = '';
@@ -91,8 +108,9 @@
           try { e.setTag(nom); } catch (x) { }
           if (t === 'ProbeElm') this.points.push({ nom: nom + ' (voltmètre)', el: e, get: () => e.getVoltageDiff() });
           if (['VoltageElm', 'DCVoltageElm', 'ACVoltageElm', 'RailElm', 'SweepElm'].includes(t)) this.sources.push({ nom, lib, el: e });
-          if (t !== 'AmmeterElm') ch.push({ id: 'u:' + i + ':' + t, nom: 'U(' + nom + ')', unite: 'V', lib, info, el: e, get: () => e.getVoltageDiff() });
-          if (t !== 'ProbeElm') ch.push({ id: 'i:' + i + ':' + t, nom: 'I(' + nom + ')', unite: 'A', lib, info, el: e, get: () => e.getCurrent() });
+          if (t !== 'AmmeterElm' && kind !== 'pole') ch.push({ id: 'u:' + i + ':' + t, nom: 'U(' + nom + ')', unite: 'V', lib, info, el: e, get: () => e.getVoltageDiff() });
+          if (t !== 'ProbeElm' && kind !== 'pole') ch.push({ id: 'i:' + i + ':' + t, nom: 'I(' + nom + ')', unite: 'A', lib, info, el: e, get: () => e.getCurrent() });
+          (EXTRA[t] || []).forEach(([k, n, u]) => ch.push({ id: 'p:' + i + ':' + k, nom: n + '(' + nom + ')', unite: u, lib, info, el: e, get: () => { const v = e.getParam(k); return v == null ? NaN : v; } }));
         }
       });
       this.channels = ch;

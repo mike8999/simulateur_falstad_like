@@ -1,0 +1,283 @@
+diff --git a/ts/AmmeterElm.ts b/ts/AmmeterElm.ts
+index 00ede4d..c9332ea 100644
+--- a/ts/AmmeterElm.ts
++++ b/ts/AmmeterElm.ts
+@@ -241,6 +241,7 @@ export class AmmeterElm extends CircuitElm {
+     isWireEquivalent(): boolean { return true; }
+ 
+     drawAsCircle(): boolean {
++        if (CircuitElm.nfSymbols) return true;
+         return (this.flags & AmmeterElm.FLAG_CIRCLE) !== 0;
+     }
+ 
+diff --git a/ts/CircuitElm.ts b/ts/CircuitElm.ts
+index 6efc3ab..59e6cd0 100644
+--- a/ts/CircuitElm.ts
++++ b/ts/CircuitElm.ts
+@@ -61,6 +61,8 @@ export abstract class CircuitElm implements Editable {
+     static neutralColor: Color;
+     static currentColor: Color;
+     static unitsFont: Font;
++    static nfSymbols: boolean = false;   // STI2D : symboles NF/IEC
++    static allowedElements: string[] | null = null; // STI2D : palette limitée
+     static valueFont: Font;
+     static valueFontSize: number = 12;
+ 
+@@ -1598,6 +1600,8 @@ export abstract class CircuitElm implements Editable {
+         p['getVoltage']     = (n: number) => this.getVoltageJS(n);
+         p['getCurrent']     = () => this.getCurrent();
+         p['getPostCount']   = () => this.getPostCount();
++        p['getName']        = () => (this as any).name ?? (this as any).text ?? null;
++        p['getPos']         = () => [this.x, this.y, this.x2, this.y2];
+     }
+ 
+     getJavaScriptObject(): object { return this._jsProxy ?? this; }
+diff --git a/ts/CurrentElm.ts b/ts/CurrentElm.ts
+index d3514e2..31ed90b 100644
+--- a/ts/CurrentElm.ts
++++ b/ts/CurrentElm.ts
+@@ -100,9 +100,18 @@ export class CurrentElm extends CircuitElm {
+         this.setPowerColor(g, false);
+ 
+         CircuitElm.drawThickCircle(g, this.center!.x, this.center!.y, cr);
++        if (CircuitElm.nfSymbols) {
++            const pa = this.interpPoint2(this.lead1!, this.lead2!, this.ashaft1!, this.ashaft2!, 0.5, cr);
++            CircuitElm.drawThickLine(g, this.ashaft1!, this.ashaft2!);
++            const b1 = this.interpPoint(this.lead1!, this.lead2!, 0.1, -(cr+8)*this.dsign);
++            const b2 = this.interpPoint(this.lead1!, this.lead2!, 0.9, -(cr+8)*this.dsign);
++            CircuitElm.drawThickLine(g, b1, b2);
++            g.fillPolygon(this.calcArrow(b1, b2, 6, 4));
++        } else {
+         CircuitElm.drawThickLine(g, this.ashaft1!, this.ashaft2!);
+ 
+         g.fillPolygon(this.arrow!);
++        }
+         this.setBbox(this.point1, this.point2, cr);
+         this.doDots(g);
+         if (this.showValues() && this.current !== 0) {
+diff --git a/ts/DiodeModel.ts b/ts/DiodeModel.ts
+index b43aab0..3020445 100644
+--- a/ts/DiodeModel.ts
++++ b/ts/DiodeModel.ts
+@@ -147,6 +147,18 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
+ 
+         // http://users.skynet.be/hugocoolens/spice/diodes/1n4148.htm
+         DiodeModel.addDefaultModel("1N4148", new DiodeModel(4.352e-9, .6458, 1.906, 75, "switching"));
++        // --- STI2D : composants réels ---
++        DiodeModel.addDefaultModel("LED-rouge", new DiodeModel(4.4502e-10, 10, 3.73, 5, "LED rouge 5mm, Vf=1.9 V à 20 mA"));
++        DiodeModel.addDefaultModel("LED-orange", new DiodeModel(1.5784e-10, 10, 3.73, 5, "LED orange 5mm, Vf=2.0 V à 20 mA"));
++        DiodeModel.addDefaultModel("LED-jaune", new DiodeModel(9.4004e-11, 10, 3.73, 5, "LED jaune 5mm, Vf=2.05 V à 20 mA"));
++        DiodeModel.addDefaultModel("LED-verte", new DiodeModel(5.5984e-11, 10, 3.73, 5, "LED verte 5mm, Vf=2.1 V à 20 mA"));
++        DiodeModel.addDefaultModel("LED-bleue", new DiodeModel(4.9735e-15, 15, 3.73, 5, "LED bleue 5mm, Vf=3.1 V à 20 mA"));
++        DiodeModel.addDefaultModel("LED-blanche", new DiodeModel(4.9735e-15, 15, 3.73, 5, "LED blanche 5mm, Vf=3.1 V à 20 mA"));
++        DiodeModel.addDefaultModel("LED-IR", new DiodeModel(6.7190e-14, 1.0, 1.8, 5, "LED IR 940nm, Vf=1.25 V à 20 mA"));
++        DiodeModel.addDefaultModel("1N4007", new DiodeModel(18.8e-9, 28.6e-3, 2, 1000, "redressement 1 A / 1000 V"));
++        DiodeModel.addDefaultModel("1N4728A", new DiodeModel(1.7143528192808883e-7, 2, 2, 3.3, "zener 3.3 V 1 W"));
++        DiodeModel.addDefaultModel("1N4733A", new DiodeModel(1.7143528192808883e-7, 2, 2, 5.1, "zener 5.1 V 1 W"));
++        DiodeModel.addDefaultModel("1N4742A", new DiodeModel(1.7143528192808883e-7, 2, 2, 12, "zener 12 V 1 W"));
+         DiodeModel.addDefaultModel("x2n2646-emitter", new DiodeModel(2.13e-11, 0, 1.8, 0, null).setInternal());
+ 
+         // for TL431
+diff --git a/ts/JSInterface.ts b/ts/JSInterface.ts
+index e93ac20..711a8b5 100644
+--- a/ts/JSInterface.ts
++++ b/ts/JSInterface.ts
+@@ -1,3 +1,4 @@
++import { CircuitElm } from "./CircuitElm";
+ /*
+     Copyright (C) Paul Falstad and Iain Sharp
+ 
+@@ -23,6 +24,7 @@ export class JSInterface {
+ 
+     constructor(app: any) {
+         this.app = app;
++        (window as any).__ce = CircuitElm;
+     }
+ 
+     setExtVoltage(name: string, v: number): void {
+@@ -57,7 +59,32 @@ export class JSInterface {
+     getTimeStep(): number { return this.app.sim.timeStep; }
+     setTimeStep(ts: number): void { this.app.sim.timeStep = ts; }
+     getMaxTimeStep(): number { return this.app.sim.maxTimeStep; }
+-    setMaxTimeStep(ts: number): void { this.app.sim.maxTimeStep = this.app.sim.timeStep = ts; }
++    setMaxTimeStep(ts: number): void { this.app.sim.maxTimeStep = this.app.sim.timeStep = ts; this.app.needAnalyze(); }
++
++    setNFSymbols(b: boolean): void {
++        const ce = (window as any).__ce;
++        ce.nfSymbols = b;
++        const m = this.app.menus;
++        m.euroResistorCheckItem.setState(b || m.euroResistorCheckItem.getState());
++        m.euroGatesCheckItem.setState(b || m.euroGatesCheckItem.getState());
++        for (let i = 0; i !== this.app.elmList.length; i++) this.app.getElm(i).setPoints();
++        this.app.repaint();
++    }
++
++    async addElement(cls: string, x: number, y: number, x2: number, y2: number): Promise<boolean> {
++        const CS = this.app.constructor as any;
++        await CS.preloadClass(cls);
++        for (let k = 0; k < 50 && !CS.isClassLoaded(cls); k++)
++            await new Promise(r => setTimeout(r, 40));
++        this.app.undoManager?.pushUndo();
++        const ce = this.app.constructElement(cls, x, y);
++        if (ce == null) return false;
++        ce.setPosition(x, y, x2, y2);
++        ce.setPoints();
++        this.app.elmList.push(ce);
++        this.app.needAnalyze();
++        return true;
++    }
+ 
+     setupJSInterface(): void {
+         const that = this;
+@@ -75,6 +102,14 @@ export class JSInterface {
+             getCircuitAsSVG: () => that.doExportAsSVGFromAPI(),
+             exportCircuit:  () => that.dumpCircuit(),
+             importCircuit:  (circuit: string, subcircuitsOnly: boolean) => that.importCircuitFromText(circuit, subcircuitsOnly),
++            // --- ajouts STI2D ---
++            setMouseMode:   (cls: string) => that.app.commands.menuPerformed("main", cls),
++            setAllowedElements: (list: string[] | null) => { (window as any).__ce.allowedElements = list; },
++            getAllowedElements: () => (window as any).__ce.allowedElements,
++            setNFSymbols:   (b: boolean) => that.setNFSymbols(b),
++            setEditable:    (b: boolean) => { that.app.menus.noEditCheckItem.setState(!b); },
++            addElement:     (cls: string, x: number, y: number, x2: number, y2: number) => that.addElement(cls, x, y, x2, y2),
++            resetSimulation: () => that.app.resetAction ? that.app.resetAction() : that.app.commands.menuPerformed("main","reset"),
+         };
+         const hook = (window as any).oncircuitjsloaded;
+         if (hook)
+diff --git a/ts/LampElm.ts b/ts/LampElm.ts
+index bb81878..1761c0e 100644
+--- a/ts/LampElm.ts
++++ b/ts/LampElm.ts
+@@ -142,6 +142,11 @@ export class LampElm extends CircuitElm {
+         g.fillOval(this.bulb.x - this.bulbR, this.bulb.y - this.bulbR, this.bulbR * 2, this.bulbR * 2);
+         g.setColor(CircuitElm.whiteColor);
+         CircuitElm.drawThickCircle(g, this.bulb.x, this.bulb.y, this.bulbR);
++        if (CircuitElm.nfSymbols) {
++            const k = this.bulbR * 0.7071;
++            CircuitElm.drawThickLine(g, this.bulb.x - k, this.bulb.y - k, this.bulb.x + k, this.bulb.y + k);
++            CircuitElm.drawThickLine(g, this.bulb.x - k, this.bulb.y + k, this.bulb.x + k, this.bulb.y - k);
++        }
+         this.setVoltageColor(g, v1);
+         CircuitElm.drawThickLine(g, this.lead1!, this.filament[0]);
+         this.setVoltageColor(g, v2);
+diff --git a/ts/MosfetModel.ts b/ts/MosfetModel.ts
+index 4ea0f81..654ca80 100644
+--- a/ts/MosfetModel.ts
++++ b/ts/MosfetModel.ts
+@@ -131,6 +131,12 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
+     private static createModelMap(): void {
+ 
+         MosfetModel.addDefaultModel("default", new MosfetModel("default", 1.5, .02));
++        // --- STI2D : composants réels (modèles simplifiés) ---
++        MosfetModel.addDefaultModel("2N7000", new MosfetModel("N petits signaux 60 V 200 mA", 2.1, .3));
++        MosfetModel.addDefaultModel("IRF540N", new MosfetModel("N puissance 100 V 33 A", 3.0, 20));
++        MosfetModel.addDefaultModel("IRLZ44N", new MosfetModel("N logique 55 V 47 A (commande 5 V)", 1.5, 30));
++        MosfetModel.addDefaultModel("IRF9540N", new MosfetModel("P puissance -100 V -23 A", 3.0, 10));
++
+ 
+         const noDiodeDefault = new MosfetModel("default-nodiode", 1.5, .02);
+         noDiodeDefault.bodyDiode = false;
+diff --git a/ts/MouseManager.ts b/ts/MouseManager.ts
+index e64e67c..154362b 100644
+--- a/ts/MouseManager.ts
++++ b/ts/MouseManager.ts
+@@ -1544,6 +1544,14 @@ export class MouseManager {
+ 	// still loading (see CirSim.preloadClass())
+ 	if (!CirSim.isClassLoaded(this.ui.mouseModeStr))
+ 	    return;
++	{
++	    const allow = CircuitElm.allowedElements;
++	    const m = this.ui.mouseModeStr;
++	    if (allow != null && m != "WireElm" && allow.indexOf(m) < 0) {
++		window.alert("Composant non autorisé dans cette activité.");
++		return;
++	    }
++	}
+ 
+ 	try {
+ 	    this.dragElm = this.sim.constructElement(this.ui.mouseModeStr, x0, y0);
+diff --git a/ts/ProbeElm.ts b/ts/ProbeElm.ts
+index c73d6d7..87b6ced 100644
+--- a/ts/ProbeElm.ts
++++ b/ts/ProbeElm.ts
+@@ -168,7 +168,7 @@ export class ProbeElm extends CircuitElm {
+     }
+ 
+     mustShowVoltage(): boolean { return (this.flags & ProbeElm.FLAG_SHOWVOLTAGE) !== 0; }
+-    drawAsCircle():    boolean { return (this.flags & ProbeElm.FLAG_CIRCLE) !== 0; }
++    drawAsCircle():    boolean { return (this.flags & ProbeElm.FLAG_CIRCLE) !== 0 || CircuitElm.nfSymbols; }
+ 
+     draw(g: Graphics): void {
+         g.save();
+diff --git a/ts/TransistorModel.ts b/ts/TransistorModel.ts
+index 525512b..bfa69e1 100644
+--- a/ts/TransistorModel.ts
++++ b/ts/TransistorModel.ts
+@@ -178,6 +178,12 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
+     private static createModelMap(): void {
+         TransistorModel.addDefaultModel("default",       new TransistorModel("default",        1e-13));
+         TransistorModel.addDefaultModel("spice-default", new TransistorModel("spice-default",  1e-16));
++        // --- STI2D : composants réels (modèles simplifiés, beta réglé sur le composant) ---
++        TransistorModel.addDefaultModel("BC547B", new TransistorModel("NPN petits signaux 45 V 100 mA", 1.8e-14));
++        TransistorModel.addDefaultModel("BC557B", new TransistorModel("PNP petits signaux 45 V 100 mA", 1.0e-14));
++        TransistorModel.addDefaultModel("2N2222A", new TransistorModel("NPN commutation 40 V 800 mA", 14.34e-15));
++        TransistorModel.addDefaultModel("BD139", new TransistorModel("NPN moyenne puissance 80 V 1,5 A", 1.0e-13));
++        TransistorModel.addDefaultModel("TIP31C", new TransistorModel("NPN puissance 100 V 3 A", 1.0e-12));
+ 
+         // for LM324v2 OpAmpRealElm
+         TransistorModel.loadInternalModel("xlm324v2-qpi 0 1.01e-16 333.3333333333333 0 1.5 0 0 2 1 1 0.0034482758620689655 0 1");
+diff --git a/ts/UIManager.ts b/ts/UIManager.ts
+index 5c268fa..c1a6876 100644
+--- a/ts/UIManager.ts
++++ b/ts/UIManager.ts
+@@ -559,7 +559,13 @@ export class UIManager {
+ 
+         try {
+             euroRes       = qp.getBooleanValue("euroResistors", false);
++            if (qp.getBooleanValue("nfSymbols", false)) {
++                (CircuitElm as any).nfSymbols = true;
++                euroRes = true;
++                euroGates = true;
++            }
+             euroGates     = qp.getBooleanValue("IECGates", this.getOptionFromStorage("euroGates", Locale.weAreInGermany()));
++            if ((CircuitElm as any).nfSymbols) euroGates = true;
+             usRes         = qp.getBooleanValue("usResistors", false);
+             showOhm       = qp.getBooleanValue("showOhm", this.getOptionFromStorage("showOhm", false));
+             running       = qp.getBooleanValue("running", true);
+diff --git a/ts/VoltageElm.ts b/ts/VoltageElm.ts
+index 5dc3602..b75029e 100644
+--- a/ts/VoltageElm.ts
++++ b/ts/VoltageElm.ts
+@@ -282,7 +282,7 @@ export class VoltageElm extends CircuitElm {
+     readonly circleSize = 17;
+     setPoints(): void {
+ 	super.setPoints();
+-	if (this.waveform == VoltageElm.WF_DC && (this.flags & VoltageElm.FLAG_CIRCLE_SYMBOL) != 0)
++	if (this.waveform == VoltageElm.WF_DC && ((this.flags & VoltageElm.FLAG_CIRCLE_SYMBOL) != 0 || CircuitElm.nfSymbols))
+ 	    this.calcLeads(this.circleSize*2);
+ 	else
+ 	    this.calcLeads((this.waveform == VoltageElm.WF_DC || this.waveform == VoltageElm.WF_VAR) ? 8 : this.circleSize*2);
+@@ -290,7 +290,22 @@ export class VoltageElm extends CircuitElm {
+     draw(g: Graphics): void {
+ 	this.setBbox(this.x, this.y, this.x2, this.y2);
+ 	this.draw2Leads(g);
+-	if (this.waveform == VoltageElm.WF_DC && (this.flags & VoltageElm.FLAG_CIRCLE_SYMBOL) != 0) {
++	if (this.waveform == VoltageElm.WF_DC && CircuitElm.nfSymbols && (this.flags & VoltageElm.FLAG_CIRCLE_SYMBOL) == 0) {
++	    // symbole NF/IEC : cercle traversé par le conducteur + flèche tension vers la borne +
++	    this.setBbox(this.point1, this.point2, this.circleSize + 10);
++	    this.interpPoint(this.lead1!, this.lead2!, CircuitElm.ps1, .5);
++	    const xc = CircuitElm.ps1.x; const yc = CircuitElm.ps1.y;
++	    g.setColor(this.needsHighlight() ? VoltageElm.selectColor : Color.gray);
++	    this.setPowerColor(g, false);
++	    CircuitElm.drawThickCircle(g, xc, yc, this.circleSize);
++	    CircuitElm.drawThickLine(g, this.lead1!, this.lead2!);
++	    const a1 = this.interpPoint(this.lead1!, this.lead2!, -0.2, 20*this.dsign);
++	    const a2 = this.interpPoint(this.lead1!, this.lead2!, 1.2, 20*this.dsign);
++	    g.setColor(CircuitElm.whiteColor);
++	    CircuitElm.drawThickLine(g, a1, a2);
++	    g.fillPolygon(this.calcArrow(a1, a2, 7, 4));
++	    this.adjustBbox(a1.x, a1.y, a2.x, a2.y);
++	} else if (this.waveform == VoltageElm.WF_DC && (this.flags & VoltageElm.FLAG_CIRCLE_SYMBOL) != 0) {
+ 	    this.setBbox(this.point1, this.point2, this.circleSize);
+ 	    this.interpPoint(this.lead1!, this.lead2!, CircuitElm.ps1, .5);
+ 	    const xc = CircuitElm.ps1.x; const yc = CircuitElm.ps1.y;

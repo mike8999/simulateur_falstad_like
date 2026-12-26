@@ -44,6 +44,7 @@
     $('optNF').checked = a.nf !== false;
     await Sim.load({ nf: a.nf !== false, hideMenu, editable: !eleve || a.editable !== false, white: $('optWhite').checked }, a.circuit || BLANK);
     renderActivity();
+    if (window.Energie) Energie.setup(a);
     $('libSearch').value = '';
     renderPalette();
     if (a.code) { $('codeBoard').value = a.code.board; $('codeEdit').value = a.code.source; }
@@ -546,6 +547,7 @@
     if (!out.onglets.length) out.onglets = ['activite'];
     if ($('pWithCode').checked) out.code = { board: $('codeBoard').value, source: $('codeEdit').value };
     if ($('pWithBode').checked) out.bode = { gen: $('bodeGen').value, ve: $('bodeVe').value === 'g' ? $('bodeGen').value.slice(2) : $('bodeVe').value.slice(2), vs: $('bodeVs').value.slice(2), fmin: parseNum($('bodeFmin').value), fmax: parseNum($('bodeFmax').value), ppd: parseNum($('bodePpd').value), amp: parseNum($('bodeAmp').value) };
+    const env = window.Energie && Energie.export(); if (env) out.env = env;
     const h = await hash($('pCode').value); if (h) out.cle = h; else if (a.cle) out.cle = a.cle;
     return out;
   }
@@ -591,7 +593,7 @@
   // ---------------- liste des activités ----------------
   const sel2 = $('actSelect');
   function fillActSelect(extra) {
-    const ORDRE = ["Bases d'électricité", 'AOP : amplification', 'AOP : comparaison et filtrage', 'Capteurs et conditionnement', 'Transistors, puissance, temporisation', 'Programmation'];
+    const ORDRE = ["Bases d'électricité", 'AOP : amplification', 'AOP : comparaison et filtrage', 'Capteurs et conditionnement', 'Transistors, puissance, temporisation', 'Programmation', 'Électrotechnique : triphasé', 'Énergies renouvelables'];
     const cats = ORDRE.map(c => [c, []]);
     window.EXEMPLES.forEach((a, i) => { const c = a.categorie || 'Autres'; let g = cats.find(x => x[0] === c); if (!g) cats.push(g = [c, []]); g[1].push([a, i]); });
     sel2.innerHTML = '<option value="__vide">Circuit libre (vide)</option>' +

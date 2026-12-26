@@ -1304,7 +1304,690 @@ window.EXEMPLES = [
   "editable": true,
   "allowed": null,
   "categorie": "Transistors, puissance, temporisation"
- }
+ },
+{
+ "id": "tri-direct",
+ "titre": "Démarrage direct d'un moteur asynchrone triphasé",
+ "niveau": "Terminale STI2D (EE / ITEC)",
+ "duree": "1 h",
+ "objectifs": "Comprendre le rôle de chaque appareil d'un départ moteur (sectionneur, contacteur, relais thermique) et le circuit de commande marche/arrêt avec auto-maintien.",
+ "consignes": [
+  "Repérez le **circuit de puissance** (à gauche : réseau, Q1, KM1, F2, M1) et le **circuit de commande** en 230 V (à droite : F2, S1, S2, bobine KM1).",
+  "Lancez la simulation puis **maintenez le clic** sur le bouton marche S2 une seconde. Relâchez : le moteur reste alimenté.",
+  "Attendez la fin du démarrage. Survolez le moteur M1 pour lire sa vitesse et son glissement ; l'ampèremètre A1 indique le courant en ligne.",
+  "Arrêtez le moteur avec S1 (arrêt).",
+  "Simulez un **rotor bloqué** : double-cliquez sur M1, réglez le couple résistant à 100 N·m, puis redémarrez avec S2. Observez l'échauffement de F2 (survol) jusqu'au déclenchement."
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "texte": "Intensité du courant en ligne en régime établi (lue sur A1) :",
+   "type": "nombre",
+   "reponse": 2.53,
+   "tol": 5,
+   "unite": "A"
+  },
+  {
+   "id": "q2",
+   "texte": "Vitesse de rotation du moteur en régime établi :",
+   "type": "nombre",
+   "reponse": 1462,
+   "tol": 2,
+   "unite": "tr/min"
+  },
+  {
+   "id": "q3",
+   "texte": "Glissement du moteur en régime établi :",
+   "type": "nombre",
+   "reponse": 2.5,
+   "tol": 20,
+   "unite": "%"
+  },
+  {
+   "id": "q4",
+   "texte": "Rôle du contact KM1 placé en parallèle sur S2 :",
+   "type": "qcm",
+   "choix": [
+    "assurer l'auto-maintien de la bobine KM1",
+    "protéger le moteur contre les surcharges",
+    "arrêter le moteur"
+   ],
+   "reponse": "assurer l'auto-maintien de la bobine KM1"
+  },
+  {
+   "id": "q5",
+   "texte": "Les bornes U2, V2 et W2 du moteur sont reliées entre elles : le moteur est couplé en…",
+   "type": "qcm",
+   "choix": [
+    "étoile",
+    "triangle"
+   ],
+   "reponse": "étoile"
+  },
+  {
+   "id": "q6",
+   "texte": "Rotor bloqué : quel appareil coupe l'alimentation du moteur ?",
+   "type": "qcm",
+   "choix": [
+    "le relais thermique F2 (son contact 95-96 s'ouvre)",
+    "les fusibles du sectionneur Q1",
+    "le bouton S1"
+   ],
+   "reponse": "le relais thermique F2 (son contact 95-96 s'ouvre)"
+  }
+ ],
+ "circuit": "<cir f=\"1\" ts=\"0.00002\" ic=\"20\" cb=\"50\" pb=\"50\" vr=\"300\" mts=\"5e-11\">\n  <Reseau3 x=\"96 144 96 144\" f=\"0\" vs=\"230\" fr=\"50\" nt=\"1\"/>\n  <w x=\"96 144 96 176\" f=\"0\"/>\n  <w x=\"128 144 128 176\" f=\"0\"/>\n  <w x=\"160 144 160 176\" f=\"0\"/>\n  <Sectionneur x=\"96 176 96 176\" f=\"0\" np=\"3\" in=\"4\" am=\"1\" ma=\"true\"/>\n  <w x=\"96 272 96 304\" f=\"0\"/>\n  <w x=\"128 272 128 304\" f=\"0\"/>\n  <w x=\"160 272 160 304\" f=\"0\"/>\n  <ContactPuissance x=\"96 304 96 304\" f=\"0\" np=\"3\" lb=\"KM1\"/>\n  <w x=\"96 400 96 432\" f=\"0\"/>\n  <w x=\"128 400 128 432\" f=\"0\"/>\n  <w x=\"160 400 160 432\" f=\"0\"/>\n  <RelaisThermique x=\"96 432 96 432\" f=\"0\" np=\"3\" ir=\"2.8\" cl=\"10\" lb=\"F2\"/>\n  <Ammeter x=\"96 528 96 576\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <w x=\"96 576 96 624\" f=\"0\"/>\n  <w x=\"128 528 128 624\" f=\"0\"/>\n  <w x=\"160 528 160 624\" f=\"0\"/>\n  <ThreePhaseMotor x=\"128 624 128 752\" f=\"0\" rs=\"3.5\" rr=\"2.4\" ls=\"0.6\" lr=\"0.6\" lm=\"0.585\" b=\"0.0005\" j=\"0.02\" tr=\"10\"/>\n  <w x=\"96 752 128 752\" f=\"0\"/>\n  <w x=\"128 752 160 752\" f=\"0\"/>\n  <w x=\"160 272 336 272\" f=\"0\"/>\n  <RelayContact x=\"336 272 336 336\" f=\"6\" lb=\"F2\"/>\n  <s x=\"336 336 336 400\" f=\"0\" mm=\"true\"/>\n  <s x=\"336 400 336 464\" f=\"0\" p=\"1\" mm=\"true\"/>\n  <w x=\"336 400 416 400\" f=\"0\"/>\n  <RelayContact x=\"416 400 416 464\" f=\"4\" lb=\"KM1\"/>\n  <w x=\"416 464 336 464\" f=\"0\"/>\n  <RelayCoil x=\"336 464 336 560\" f=\"0\" lb=\"KM1\" in=\"5\" cr=\"2000\" oc=\"0.05\" ofc=\"0.03\" swt=\"0.01\" tp=\"0\"/>\n  <w x=\"336 560 496 560\" f=\"0\"/>\n  <w x=\"192 144 496 144\" f=\"0\"/>\n  <w x=\"496 144 496 560\" f=\"0\"/>\n</cir>",
+ "allowed": null,
+ "editable": true,
+ "onglets": [
+  "activite",
+  "composants",
+  "mesures"
+ ],
+ "categorie": "Électrotechnique : triphasé"
+},
+{
+ "id": "tri-inversion",
+ "titre": "Inversion du sens de marche d'un moteur triphasé",
+ "niveau": "Terminale STI2D (EE / ITEC)",
+ "duree": "1 h",
+ "objectifs": "Comprendre comment on inverse le sens de rotation d'un moteur asynchrone triphasé et pourquoi les deux contacteurs doivent être verrouillés.",
+ "consignes": [
+  "Observez le circuit de puissance : KM1 alimente le moteur dans le sens 1, KM2 dans le sens 2.",
+  "Lancez la simulation et démarrez le moteur dans le sens 1 avec S2 (maintenir le clic une seconde). Survolez M1 : le sens de rotation est indiqué.",
+  "Moteur en marche, appuyez sur S3 (sens 2). Observez KM1 et KM2.",
+  "Arrêtez avec S1, puis démarrez dans le sens 2 avec S3. Relevez la vitesse."
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "texte": "Quelles phases sont permutées par le contacteur KM2 ?",
+   "type": "qcm",
+   "choix": [
+    "L1 et L3",
+    "L1 et L2",
+    "les trois phases"
+   ],
+   "reponse": "L1 et L3"
+  },
+  {
+   "id": "q2",
+   "texte": "Moteur en marche dans le sens 1, on appuie sur S3 : que se passe-t-il ?",
+   "type": "qcm",
+   "choix": [
+    "rien : le contact NF de KM1 empêche KM2 de s'enclencher",
+    "le moteur s'inverse immédiatement",
+    "un court-circuit se produit entre phases"
+   ],
+   "reponse": "rien : le contact NF de KM1 empêche KM2 de s'enclencher"
+  },
+  {
+   "id": "q3",
+   "texte": "Pourquoi verrouiller électriquement KM1 et KM2 ?",
+   "type": "qcm",
+   "choix": [
+    "pour éviter un court-circuit entre phases si les deux contacteurs se fermaient ensemble",
+    "pour réduire le courant de démarrage",
+    "pour protéger le moteur contre les surcharges"
+   ],
+   "reponse": "pour éviter un court-circuit entre phases si les deux contacteurs se fermaient ensemble"
+  },
+  {
+   "id": "q4",
+   "texte": "Vitesse de rotation dans le sens 2 :",
+   "type": "nombre",
+   "reponse": 1462,
+   "tol": 2,
+   "unite": "tr/min"
+  },
+  {
+   "id": "q5",
+   "texte": "Intensité du courant en ligne dans le sens 2 (A1) :",
+   "type": "nombre",
+   "reponse": 2.53,
+   "tol": 5,
+   "unite": "A"
+  }
+ ],
+ "circuit": "<cir f=\"1\" ts=\"0.00002\" ic=\"20\" cb=\"50\" pb=\"50\" vr=\"300\" mts=\"5e-11\">\n  <Reseau3 x=\"96 144 96 144\" f=\"0\" vs=\"230\" fr=\"50\" nt=\"1\"/>\n  <w x=\"96 144 96 176\" f=\"0\"/>\n  <w x=\"128 144 128 176\" f=\"0\"/>\n  <w x=\"160 144 160 176\" f=\"0\"/>\n  <Sectionneur x=\"96 176 96 176\" f=\"0\" np=\"3\" in=\"4\" am=\"1\" ma=\"true\"/>\n  <w x=\"96 272 96 288\" f=\"0\"/>\n  <w x=\"96 288 96 336\" f=\"0\"/>\n  <w x=\"96 288 224 288\" f=\"0\"/>\n  <w x=\"224 288 224 336\" f=\"0\"/>\n  <w x=\"128 272 128 304\" f=\"0\"/>\n  <w x=\"128 304 128 336\" f=\"0\"/>\n  <w x=\"128 304 256 304\" f=\"0\"/>\n  <w x=\"256 304 256 336\" f=\"0\"/>\n  <w x=\"160 272 160 320\" f=\"0\"/>\n  <w x=\"160 320 160 336\" f=\"0\"/>\n  <w x=\"160 320 288 320\" f=\"0\"/>\n  <w x=\"288 320 288 336\" f=\"0\"/>\n  <ContactPuissance x=\"96 336 96 336\" f=\"0\" np=\"3\" lb=\"KM1\"/>\n  <ContactPuissance x=\"224 336 224 336\" f=\"0\" np=\"3\" lb=\"KM2\"/>\n  <w x=\"96 432 96 448\" f=\"0\"/>\n  <w x=\"96 448 96 496\" f=\"0\"/>\n  <w x=\"128 432 128 464\" f=\"0\"/>\n  <w x=\"128 464 128 496\" f=\"0\"/>\n  <w x=\"160 432 160 480\" f=\"0\"/>\n  <w x=\"160 480 160 496\" f=\"0\"/>\n  <w x=\"224 432 224 480\" f=\"0\"/>\n  <w x=\"224 480 160 480\" f=\"0\"/>\n  <w x=\"256 432 256 464\" f=\"0\"/>\n  <w x=\"256 464 128 464\" f=\"0\"/>\n  <w x=\"288 432 288 448\" f=\"0\"/>\n  <w x=\"288 448 96 448\" f=\"0\"/>\n  <RelaisThermique x=\"96 496 96 496\" f=\"0\" np=\"3\" ir=\"2.8\" cl=\"10\" lb=\"F2\"/>\n  <Ammeter x=\"96 592 96 640\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <w x=\"96 640 96 688\" f=\"0\"/>\n  <w x=\"128 592 128 688\" f=\"0\"/>\n  <w x=\"160 592 160 688\" f=\"0\"/>\n  <ThreePhaseMotor x=\"128 688 128 816\" f=\"0\" rs=\"3.5\" rr=\"2.4\" ls=\"0.6\" lr=\"0.6\" lm=\"0.585\" b=\"0.0005\" j=\"0.02\" tr=\"10\"/>\n  <w x=\"96 816 128 816\" f=\"0\"/>\n  <w x=\"128 816 160 816\" f=\"0\"/>\n  <w x=\"160 272 160 256\" f=\"0\"/>\n  <w x=\"160 256 400 256\" f=\"0\"/>\n  <RelayContact x=\"400 256 400 320\" f=\"6\" lb=\"F2\"/>\n  <s x=\"400 320 400 384\" f=\"0\" mm=\"true\"/>\n  <w x=\"400 384 400 400\" f=\"0\"/>\n  <s x=\"400 400 400 464\" f=\"0\" p=\"1\" mm=\"true\"/>\n  <w x=\"400 400 464 400\" f=\"0\"/>\n  <RelayContact x=\"464 400 464 464\" f=\"4\" lb=\"KM1\"/>\n  <w x=\"464 464 400 464\" f=\"0\"/>\n  <RelayContact x=\"400 464 400 528\" f=\"6\" lb=\"KM2\"/>\n  <RelayCoil x=\"400 528 400 624\" f=\"0\" lb=\"KM1\" in=\"5\" cr=\"2000\" oc=\"0.05\" ofc=\"0.03\" swt=\"0.01\" tp=\"0\"/>\n  <w x=\"400 384 560 384\" f=\"0\"/>\n  <w x=\"560 384 560 400\" f=\"0\"/>\n  <s x=\"560 400 560 464\" f=\"0\" p=\"1\" mm=\"true\"/>\n  <w x=\"560 400 624 400\" f=\"0\"/>\n  <RelayContact x=\"624 400 624 464\" f=\"4\" lb=\"KM2\"/>\n  <w x=\"624 464 560 464\" f=\"0\"/>\n  <RelayContact x=\"560 464 560 528\" f=\"6\" lb=\"KM1\"/>\n  <RelayCoil x=\"560 528 560 624\" f=\"0\" lb=\"KM2\" in=\"5\" cr=\"2000\" oc=\"0.05\" ofc=\"0.03\" swt=\"0.01\" tp=\"0\"/>\n  <w x=\"400 624 560 624\" f=\"0\"/>\n  <w x=\"560 624 720 624\" f=\"0\"/>\n  <w x=\"192 144 720 144\" f=\"0\"/>\n  <w x=\"720 144 720 624\" f=\"0\"/>\n</cir>",
+ "allowed": null,
+ "editable": true,
+ "onglets": [
+  "activite",
+  "composants",
+  "mesures"
+ ],
+ "categorie": "Électrotechnique : triphasé"
+},
+{
+ "id": "tri-etoile-triangle",
+ "titre": "Démarrage étoile-triangle",
+ "niveau": "Terminale STI2D (EE)",
+ "duree": "1 h 30",
+ "objectifs": "Analyser un démarrage étoile-triangle : séquence des contacteurs, rôle de la temporisation, réduction du courant de démarrage.",
+ "consignes": [
+  "Le moteur (400/690 V) est prévu pour fonctionner en **triangle** sur ce réseau 230/400 V. KM2 réalise le couplage étoile, KM3 le couplage triangle, KA1 est un relais temporisé.",
+  "Lancez la simulation et démarrez avec S2 (maintenir le clic une seconde). Observez l'ordre de fermeture des contacteurs.",
+  "Pendant la phase étoile, relevez la vitesse de M1 (survol) juste avant le passage en triangle.",
+  "En régime établi (triangle), relevez le courant en ligne (A1) et le courant dans un enroulement (survol de M1)."
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "texte": "Pendant le démarrage, quel contacteur réalise le couplage étoile ?",
+   "type": "qcm",
+   "choix": [
+    "KM2",
+    "KM3",
+    "KM1"
+   ],
+   "reponse": "KM2"
+  },
+  {
+   "id": "q2",
+   "texte": "Durée de la phase étoile (réglage de KA1) :",
+   "type": "nombre",
+   "reponse": 1.5,
+   "tol": 10,
+   "unite": "s"
+  },
+  {
+   "id": "q3",
+   "texte": "Vitesse en fin de phase étoile :",
+   "type": "nombre",
+   "reponse": 1373,
+   "tol": 3,
+   "unite": "tr/min"
+  },
+  {
+   "id": "q4",
+   "texte": "Courant en ligne en régime établi (triangle) :",
+   "type": "nombre",
+   "reponse": 2.53,
+   "tol": 5,
+   "unite": "A"
+  },
+  {
+   "id": "q5",
+   "texte": "Courant dans un enroulement en triangle :",
+   "type": "nombre",
+   "reponse": 1.46,
+   "tol": 5,
+   "unite": "A"
+  },
+  {
+   "id": "q6",
+   "texte": "Par rapport à un démarrage direct en triangle, le courant de démarrage en étoile est…",
+   "type": "qcm",
+   "choix": [
+    "divisé par 3",
+    "divisé par √3",
+    "identique"
+   ],
+   "reponse": "divisé par 3"
+  },
+  {
+   "id": "q7",
+   "texte": "Pourquoi KM2 et KM3 sont-ils verrouillés (contacts NF croisés) ?",
+   "type": "qcm",
+   "choix": [
+    "fermés ensemble, ils mettraient les phases en court-circuit",
+    "pour que le moteur démarre plus vite",
+    "pour économiser de l'énergie"
+   ],
+   "reponse": "fermés ensemble, ils mettraient les phases en court-circuit"
+  }
+ ],
+ "circuit": "<cir f=\"1\" ts=\"0.00002\" ic=\"20\" cb=\"50\" pb=\"50\" vr=\"300\" mts=\"5e-11\">\n  <Reseau3 x=\"96 144 96 144\" f=\"0\" vs=\"230\" fr=\"50\" nt=\"1\"/>\n  <w x=\"96 144 96 176\" f=\"0\"/>\n  <w x=\"128 144 128 176\" f=\"0\"/>\n  <w x=\"160 144 160 176\" f=\"0\"/>\n  <Sectionneur x=\"96 176 96 176\" f=\"0\" np=\"3\" in=\"4\" am=\"1\" ma=\"true\"/>\n  <w x=\"96 272 96 304\" f=\"0\"/>\n  <w x=\"128 272 128 304\" f=\"0\"/>\n  <w x=\"160 272 160 304\" f=\"0\"/>\n  <ContactPuissance x=\"96 304 96 304\" f=\"0\" np=\"3\" lb=\"KM1\"/>\n  <w x=\"96 400 96 432\" f=\"0\"/>\n  <w x=\"128 400 128 432\" f=\"0\"/>\n  <w x=\"160 400 160 432\" f=\"0\"/>\n  <RelaisThermique x=\"96 432 96 432\" f=\"0\" np=\"3\" ir=\"2.8\" cl=\"10\" lb=\"F2\"/>\n  <Ammeter x=\"96 528 96 576\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <w x=\"96 576 96 608\" f=\"0\"/>\n  <w x=\"96 608 96 688\" f=\"0\"/>\n  <w x=\"128 528 128 640\" f=\"0\"/>\n  <w x=\"128 640 128 688\" f=\"0\"/>\n  <w x=\"160 528 160 624\" f=\"0\"/>\n  <w x=\"160 624 160 688\" f=\"0\"/>\n  <ThreePhaseMotor x=\"128 688 128 816\" f=\"0\" rs=\"10.5\" rr=\"7.2\" ls=\"1.8\" lr=\"1.8\" lm=\"1.755\" b=\"0.0005\" j=\"0.02\" tr=\"10\"/>\n  <w x=\"96 816 96 832\" f=\"0\"/>\n  <w x=\"96 832 96 880\" f=\"0\"/>\n  <w x=\"96 832 256 832\" f=\"0\"/>\n  <w x=\"256 832 256 880\" f=\"0\"/>\n  <w x=\"128 816 128 848\" f=\"0\"/>\n  <w x=\"128 848 128 880\" f=\"0\"/>\n  <w x=\"128 848 288 848\" f=\"0\"/>\n  <w x=\"288 848 288 880\" f=\"0\"/>\n  <w x=\"160 816 160 864\" f=\"0\"/>\n  <w x=\"160 864 160 880\" f=\"0\"/>\n  <w x=\"160 864 320 864\" f=\"0\"/>\n  <w x=\"320 864 320 880\" f=\"0\"/>\n  <ContactPuissance x=\"96 880 96 880\" f=\"0\" np=\"3\" lb=\"KM2\"/>\n  <w x=\"96 976 128 976\" f=\"0\"/>\n  <w x=\"128 976 160 976\" f=\"0\"/>\n  <ContactPuissance x=\"256 880 256 880\" f=\"0\" np=\"3\" lb=\"KM3\"/>\n  <w x=\"256 976 256 1008\" f=\"0\"/>\n  <w x=\"256 1008 384 1008\" f=\"0\"/>\n  <w x=\"384 1008 384 608\" f=\"0\"/>\n  <w x=\"384 608 96 608\" f=\"0\"/>\n  <w x=\"288 976 288 1024\" f=\"0\"/>\n  <w x=\"288 1024 416 1024\" f=\"0\"/>\n  <w x=\"416 1024 416 624\" f=\"0\"/>\n  <w x=\"416 624 160 624\" f=\"0\"/>\n  <w x=\"320 976 320 1040\" f=\"0\"/>\n  <w x=\"320 1040 448 1040\" f=\"0\"/>\n  <w x=\"448 1040 448 640\" f=\"0\"/>\n  <w x=\"448 640 128 640\" f=\"0\"/>\n  <w x=\"160 272 160 256\" f=\"0\"/>\n  <w x=\"160 256 512 256\" f=\"0\"/>\n  <RelayContact x=\"512 256 512 320\" f=\"6\" lb=\"F2\"/>\n  <s x=\"512 320 512 384\" f=\"0\" mm=\"true\"/>\n  <s x=\"512 384 512 448\" f=\"0\" p=\"1\" mm=\"true\"/>\n  <w x=\"512 384 576 384\" f=\"0\"/>\n  <RelayContact x=\"576 384 576 448\" f=\"4\" lb=\"KM1\"/>\n  <w x=\"576 448 512 448\" f=\"0\"/>\n  <RelayCoil x=\"512 480 512 576\" f=\"0\" lb=\"KM1\" in=\"5\" cr=\"2000\" oc=\"0.05\" ofc=\"0.03\" swt=\"0.01\" tp=\"0\"/>\n  <w x=\"512 448 512 480\" f=\"0\"/>\n  <w x=\"512 576 512 688\" f=\"0\"/>\n  <w x=\"576 448 640 448\" f=\"0\"/>\n  <w x=\"640 448 640 480\" f=\"0\"/>\n  <RelayCoil x=\"640 480 640 576\" f=\"0\" lb=\"KA1\" in=\"5\" cr=\"2000\" oc=\"0.05\" ofc=\"0.03\" swt=\"1.5\" tp=\"1\"/>\n  <w x=\"640 576 640 688\" f=\"0\"/>\n  <w x=\"640 448 768 448\" f=\"0\"/>\n  <w x=\"768 448 768 464\" f=\"0\"/>\n  <RelayContact x=\"768 464 768 528\" f=\"6\" lb=\"KA1\"/>\n  <RelayContact x=\"768 528 768 592\" f=\"6\" lb=\"KM3\"/>\n  <RelayCoil x=\"768 592 768 656\" f=\"0\" lb=\"KM2\" in=\"5\" cr=\"2000\" oc=\"0.05\" ofc=\"0.03\" swt=\"0.01\" tp=\"0\"/>\n  <w x=\"768 656 768 688\" f=\"0\"/>\n  <w x=\"768 448 896 448\" f=\"0\"/>\n  <w x=\"896 448 896 464\" f=\"0\"/>\n  <RelayContact x=\"896 464 896 528\" f=\"4\" lb=\"KA1\"/>\n  <RelayContact x=\"896 528 896 592\" f=\"6\" lb=\"KM2\"/>\n  <RelayCoil x=\"896 592 896 656\" f=\"0\" lb=\"KM3\" in=\"5\" cr=\"2000\" oc=\"0.05\" ofc=\"0.03\" swt=\"0.01\" tp=\"0\"/>\n  <w x=\"896 656 896 688\" f=\"0\"/>\n  <w x=\"512 688 640 688\" f=\"0\"/>\n  <w x=\"640 688 768 688\" f=\"0\"/>\n  <w x=\"768 688 896 688\" f=\"0\"/>\n  <w x=\"896 688 960 688\" f=\"0\"/>\n  <w x=\"192 144 960 144\" f=\"0\"/>\n  <w x=\"960 144 960 688\" f=\"0\"/>\n</cir>",
+ "allowed": null,
+ "editable": true,
+ "onglets": [
+  "activite",
+  "composants",
+  "mesures"
+ ],
+ "categorie": "Électrotechnique : triphasé"
+},
+{
+ "id": "tri-recepteurs",
+ "titre": "Récepteurs triphasés : couplage étoile et triangle",
+ "niveau": "1re / Terminale STI2D",
+ "duree": "1 h",
+ "objectifs": "Mesurer tensions simples et composées, courants en ligne et dans les récepteurs, et comparer les puissances absorbées en étoile et en triangle.",
+ "consignes": [
+  "Le réseau 230/400 V alimente deux récepteurs identiques (trois résistances de 230 Ω) : à gauche en **étoile** avec neutre, à droite en **triangle**.",
+  "Lancez la simulation. Relevez la tension simple V (V1, entre L1 et N) et la tension composée U (V2, entre L1 et L2).",
+  "Relevez les courants en ligne des deux couplages et le courant dans le neutre.",
+  "Déséquilibrez l'étoile : remplacez la résistance de la phase L3 par 115 Ω et relevez le nouveau courant de neutre."
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "texte": "Tension simple V :",
+   "type": "nombre",
+   "reponse": 230,
+   "tol": 2,
+   "unite": "V"
+  },
+  {
+   "id": "q2",
+   "texte": "Tension composée U :",
+   "type": "nombre",
+   "reponse": 400,
+   "tol": 2,
+   "unite": "V"
+  },
+  {
+   "id": "q3",
+   "texte": "Courant en ligne, couplage étoile :",
+   "type": "nombre",
+   "reponse": 1,
+   "tol": 3,
+   "unite": "A"
+  },
+  {
+   "id": "q4",
+   "texte": "Courant en ligne, couplage triangle :",
+   "type": "nombre",
+   "reponse": 3,
+   "tol": 3,
+   "unite": "A"
+  },
+  {
+   "id": "q5",
+   "texte": "Courant J dans une résistance du triangle (calcul : U / R) :",
+   "type": "nombre",
+   "reponse": 1.73,
+   "tol": 3,
+   "unite": "A"
+  },
+  {
+   "id": "q6",
+   "texte": "Puissance absorbée en étoile (P = 3 V I) :",
+   "type": "nombre",
+   "reponse": 690,
+   "tol": 3,
+   "unite": "W"
+  },
+  {
+   "id": "q7",
+   "texte": "Puissance absorbée en triangle :",
+   "type": "nombre",
+   "reponse": 2070,
+   "tol": 3,
+   "unite": "W"
+  },
+  {
+   "id": "q8",
+   "texte": "Courant de neutre après le déséquilibre (L3 à 115 Ω) :",
+   "type": "nombre",
+   "reponse": 1,
+   "tol": 5,
+   "unite": "A"
+  },
+  {
+   "id": "q9",
+   "texte": "Pour un même récepteur, passer d'étoile en triangle multiplie la puissance par…",
+   "type": "qcm",
+   "choix": [
+    "3",
+    "√3",
+    "2"
+   ],
+   "reponse": "3"
+  }
+ ],
+ "circuit": "<cir f=\"1\" ts=\"0.00002\" ic=\"40\" cb=\"50\" pb=\"50\" vr=\"300\" mts=\"5e-11\">\n  <Reseau3 x=\"96 144 96 144\" f=\"0\" vs=\"230\" fr=\"50\" nt=\"1\"/>\n  <w x=\"96 144 96 208\" f=\"0\"/>\n  <w x=\"96 208 256 208\" f=\"0\"/>\n  <w x=\"256 208 288 208\" f=\"0\"/>\n  <w x=\"288 208 352 208\" f=\"0\"/>\n  <w x=\"352 208 656 208\" f=\"0\"/>\n  <w x=\"656 208 880 208\" f=\"0\"/>\n  <w x=\"128 144 128 240\" f=\"0\"/>\n  <w x=\"128 240 288 240\" f=\"0\"/>\n  <w x=\"288 240 416 240\" f=\"0\"/>\n  <w x=\"416 240 752 240\" f=\"0\"/>\n  <w x=\"752 240 880 240\" f=\"0\"/>\n  <w x=\"160 144 160 272\" f=\"0\"/>\n  <w x=\"160 272 480 272\" f=\"0\"/>\n  <w x=\"480 272 848 272\" f=\"0\"/>\n  <w x=\"848 272 880 272\" f=\"0\"/>\n  <w x=\"192 144 192 304\" f=\"0\"/>\n  <w x=\"192 304 256 304\" f=\"0\"/>\n  <w x=\"256 304 544 304\" f=\"0\"/>\n  <w x=\"544 304 880 304\" f=\"0\"/>\n  <p x=\"256 208 256 304\" f=\"0\" me=\"1\" sc=\"0\" re=\"10000000.0\"/>\n  <p x=\"288 208 288 240\" f=\"0\" me=\"1\" sc=\"0\" re=\"10000000.0\"/>\n  <Ammeter x=\"352 208 352 400\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <r x=\"352 400 352 496\" f=\"0\" r=\"230\"/>\n  <Ammeter x=\"416 240 416 400\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <r x=\"416 400 416 496\" f=\"0\" r=\"230\"/>\n  <Ammeter x=\"480 272 480 400\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <r x=\"480 400 480 496\" f=\"0\" r=\"230\"/>\n  <w x=\"352 496 416 496\" f=\"0\"/>\n  <w x=\"416 496 480 496\" f=\"0\"/>\n  <w x=\"480 496 544 496\" f=\"0\"/>\n  <Ammeter x=\"544 496 544 368\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <w x=\"544 368 544 304\" f=\"0\"/>\n  <Ammeter x=\"656 208 656 400\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <w x=\"656 400 656 432\" f=\"0\"/>\n  <Ammeter x=\"752 240 752 400\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <w x=\"752 400 752 432\" f=\"0\"/>\n  <Ammeter x=\"848 272 848 400\" f=\"3\" me=\"1\" sc=\"0\"/>\n  <w x=\"848 400 848 432\" f=\"0\"/>\n  <r x=\"656 432 752 432\" f=\"0\" r=\"230\"/>\n  <r x=\"752 432 848 432\" f=\"0\" r=\"230\"/>\n  <w x=\"656 432 656 512\" f=\"0\"/>\n  <r x=\"656 512 848 512\" f=\"0\" r=\"230\"/>\n  <w x=\"848 512 848 432\" f=\"0\"/>\n</cir>",
+ "allowed": null,
+ "editable": true,
+ "onglets": [
+  "activite",
+  "composants",
+  "mesures"
+ ],
+ "categorie": "Électrotechnique : triphasé"
+},
+{
+ "id": "enr-site-isole",
+ "titre": "Site isolé : panneau, régulateur MPPT, batterie et onduleur",
+ "niveau": "1re / Terminale STI2D (EE)",
+ "duree": "1 h",
+ "objectifs": "Suivre la chaîne d'énergie d'un site isolé et faire un bilan de puissances avec les rendements.",
+ "consignes": [
+  "Repérez la chaîne : panneau PV1 (100 Wc) → régulateur MPPT REG1 → batterie BAT1 (12 V) → onduleur OND1 → récepteur 230 V de 60 W (R1, mis en service par K1).",
+  "Lancez la simulation, éclairement à 1000 W/m² (curseur ci-dessus). Survolez chaque composant pour lire tensions, courants et puissances.",
+  "Réglez l'éclairement à 400 W/m², puis à 200 W/m² : observez si la batterie se charge ou se décharge.",
+  "Revenez à 1000 W/m² et réglez la température des cellules à 60 °C : observez la puissance du panneau."
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "texte": "Puissance fournie par le panneau à 1000 W/m² et 25 °C :",
+   "type": "nombre",
+   "reponse": 105,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q2",
+   "texte": "Tension du panneau au point de puissance maximale :",
+   "type": "nombre",
+   "reponse": 18.7,
+   "tol": 5,
+   "unite": "V"
+  },
+  {
+   "id": "q3",
+   "texte": "Rendement du régulateur (puissance de sortie / puissance d'entrée) :",
+   "type": "nombre",
+   "reponse": 95,
+   "tol": 3,
+   "unite": "%"
+  },
+  {
+   "id": "q4",
+   "texte": "Courant de charge de la batterie à 1000 W/m² :",
+   "type": "nombre",
+   "reponse": 2.4,
+   "tol": 10,
+   "unite": "A"
+  },
+  {
+   "id": "q5",
+   "texte": "Puissance du panneau à 400 W/m² :",
+   "type": "nombre",
+   "reponse": 39.5,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q6",
+   "texte": "À 200 W/m², lampe allumée, la batterie…",
+   "type": "qcm",
+   "choix": [
+    "se décharge",
+    "se charge",
+    "ne débite aucun courant"
+   ],
+   "reponse": "se décharge"
+  },
+  {
+   "id": "q7",
+   "texte": "Puissance du panneau à 1000 W/m² et 60 °C :",
+   "type": "nombre",
+   "reponse": 88,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q8",
+   "texte": "Quand la température des cellules augmente, la puissance du panneau…",
+   "type": "qcm",
+   "choix": [
+    "diminue",
+    "augmente",
+    "ne change pas"
+   ],
+   "reponse": "diminue"
+  }
+ ],
+ "circuit": "<cir f=\"1\" ts=\"0.00002\" ic=\"20\" cb=\"50\" pb=\"50\" vr=\"30\" mts=\"5e-11\">\n  <PanneauPV x=\"96 96 96 160\" f=\"0\" g=\"1000\" pc=\"100\" voc=\"22\" isc=\"6\" ns=\"36\" tc=\"25\" np=\"1\"/>\n  <w x=\"96 96 192 96\" f=\"0\"/>\n  <w x=\"96 160 192 160\" f=\"0\"/>\n  <g x=\"96 160 96 192\" f=\"0\"/>\n  <RegulateurMPPT x=\"192 96 192 96\" f=\"0\" un=\"12\" eta=\"0.95\" imax=\"20\" vmx=\"50\"/>\n  <w x=\"320 96 416 96\" f=\"0\"/>\n  <w x=\"320 160 416 160\" f=\"0\"/>\n  <BatterieSti x=\"416 96 416 160\" f=\"0\" un=\"12\" cap=\"100\" s0=\"60\" ri=\"0.02\"/>\n  <g x=\"416 160 416 192\" f=\"0\"/>\n  <w x=\"416 96 512 96\" f=\"0\"/>\n  <w x=\"416 160 512 160\" f=\"0\"/>\n  <Onduleur x=\"512 96 512 96\" f=\"0\" mode=\"0\" uac=\"230\" fr=\"50\" eta=\"0.92\" udc=\"12\" pmax=\"1000\"/>\n  <w x=\"640 96 736 96\" f=\"0\"/>\n  <w x=\"640 160 736 160\" f=\"0\"/>\n  <s x=\"736 96 736 128\" f=\"0\"/>\n  <r x=\"736 128 736 160\" f=\"0\" r=\"882\"/>\n  <w x=\"736 160 736 160\" f=\"0\"/>\n  <g x=\"640 160 640 192\" f=\"0\"/>\n</cir>",
+ "env": {
+  "G": 1000,
+  "T": 25
+ },
+ "allowed": null,
+ "editable": true,
+ "onglets": [
+  "activite",
+  "composants",
+  "mesures"
+ ],
+ "categorie": "Énergies renouvelables"
+},
+{
+ "id": "enr-injection",
+ "titre": "Installation photovoltaïque raccordée au réseau",
+ "niveau": "Terminale STI2D (EE)",
+ "duree": "45 min",
+ "objectifs": "Étudier un onduleur d'injection avec suivi du point de puissance maximale et le partage de la puissance entre consommation et réseau.",
+ "consignes": [
+  "Trois panneaux de 330 Wc en parallèle alimentent un onduleur d'injection OND1. Une charge locale de 100 W est branchée côté 230 V ; l'interrupteur K1 représente le raccordement au réseau.",
+  "Lancez la simulation à 1000 W/m². Survolez PV1 et OND1 pour relever les puissances.",
+  "Réglez l'éclairement à 500 W/m² et relevez la puissance injectée.",
+  "Ouvrez K1 (coupure du réseau) et observez l'onduleur."
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "texte": "Puissance produite par les panneaux à 1000 W/m² :",
+   "type": "nombre",
+   "reponse": 1010,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q2",
+   "texte": "Puissance alternative fournie par l'onduleur :",
+   "type": "nombre",
+   "reponse": 957,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q3",
+   "texte": "Rendement de l'onduleur :",
+   "type": "nombre",
+   "reponse": 95,
+   "tol": 3,
+   "unite": "%"
+  },
+  {
+   "id": "q4",
+   "texte": "Puissance envoyée sur le réseau (onduleur moins consommation locale de 100 W) :",
+   "type": "nombre",
+   "reponse": 857,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q5",
+   "texte": "Puissance alternative fournie à 500 W/m² :",
+   "type": "nombre",
+   "reponse": 459,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q6",
+   "texte": "Réseau coupé (K1 ouvert), l'onduleur…",
+   "type": "qcm",
+   "choix": [
+    "s'arrête : il ne peut pas injecter sans réseau (protection de découplage)",
+    "continue d'alimenter la charge locale",
+    "injecte plus de puissance"
+   ],
+   "reponse": "s'arrête : il ne peut pas injecter sans réseau (protection de découplage)"
+  }
+ ],
+ "circuit": "<cir f=\"1\" ts=\"0.00002\" ic=\"20\" cb=\"50\" pb=\"50\" vr=\"350\" mts=\"5e-11\">\n  <PanneauPV x=\"96 96 96 160\" f=\"0\" g=\"1000\" pc=\"330\" voc=\"40\" isc=\"10.4\" ns=\"60\" tc=\"25\" np=\"3\"/>\n  <w x=\"96 96 192 96\" f=\"0\"/>\n  <w x=\"96 160 192 160\" f=\"0\"/>\n  <g x=\"96 160 96 192\" f=\"0\"/>\n  <Onduleur x=\"192 96 192 96\" f=\"0\" mode=\"1\" uac=\"230\" fr=\"50\" eta=\"0.95\" udc=\"32\" pmax=\"3000\"/>\n  <w x=\"320 96 512 96\" f=\"0\"/>\n  <w x=\"512 96 544 96\" f=\"0\"/>\n  <s x=\"544 96 608 96\" f=\"0\"/>\n  <v x=\"608 160 608 96\" f=\"0\" wf=\"1\" fr=\"50\" maxv=\"325.27\"/>\n  <w x=\"320 160 512 160\" f=\"0\"/>\n  <w x=\"512 160 608 160\" f=\"0\"/>\n  <r x=\"512 96 512 160\" f=\"0\" r=\"529\"/>\n  <g x=\"608 160 608 192\" f=\"0\"/>\n</cir>",
+ "env": {
+  "G": 1000,
+  "T": 25
+ },
+ "allowed": null,
+ "editable": true,
+ "onglets": [
+  "activite",
+  "composants",
+  "mesures"
+ ],
+ "categorie": "Énergies renouvelables"
+},
+{
+ "id": "enr-eolienne",
+ "titre": "Petite éolienne et régulateur de charge",
+ "niveau": "1re / Terminale STI2D",
+ "duree": "45 min",
+ "objectifs": "Relier la puissance d'une éolienne à la vitesse du vent et identifier ses vitesses caractéristiques.",
+ "consignes": [
+  "L'éolienne EOL1 (400 W) charge la batterie BAT1 à travers le régulateur MPPT REG1 ; une charge de 30 W est branchée sur la batterie.",
+  "Lancez la simulation. Réglez la vitesse du vent à 6, 8 puis 12 m/s et relevez à chaque fois la puissance fournie par l'éolienne (survol de EOL1).",
+  "Réglez le vent à 2 m/s puis à 26 m/s : observez la puissance produite."
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "texte": "Puissance fournie à 6 m/s :",
+   "type": "nombre",
+   "reponse": 44.4,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q2",
+   "texte": "Puissance fournie à 8 m/s :",
+   "type": "nombre",
+   "reponse": 114,
+   "tol": 5,
+   "unite": "W"
+  },
+  {
+   "id": "q3",
+   "texte": "Puissance fournie à 12 m/s :",
+   "type": "nombre",
+   "reponse": 400,
+   "tol": 3,
+   "unite": "W"
+  },
+  {
+   "id": "q4",
+   "texte": "Entre 6 et 12 m/s (vent doublé), la puissance est multipliée par environ…",
+   "type": "qcm",
+   "choix": [
+    "9",
+    "2",
+    "4"
+   ],
+   "reponse": "9"
+  },
+  {
+   "id": "q5",
+   "texte": "À 26 m/s, la puissance est nulle car…",
+   "type": "qcm",
+   "choix": [
+    "l'éolienne est mise en sécurité (vent trop fort)",
+    "le vent est trop faible pour la faire tourner",
+    "la batterie est pleine"
+   ],
+   "reponse": "l'éolienne est mise en sécurité (vent trop fort)"
+  },
+  {
+   "id": "q6",
+   "texte": "Rendement du régulateur à 8 m/s (puissance de sortie / puissance d'entrée) :",
+   "type": "nombre",
+   "reponse": 95,
+   "tol": 3,
+   "unite": "%"
+  }
+ ],
+ "circuit": "<cir f=\"1\" ts=\"0.0001\" ic=\"20\" cb=\"50\" pb=\"50\" vr=\"30\" mts=\"5e-11\">\n  <Eolienne x=\"96 96 96 160\" f=\"0\" pn=\"400\" vn=\"12\" vd=\"3\" vx=\"25\" e0=\"30\" v=\"8\"/>\n  <w x=\"96 96 192 96\" f=\"0\"/>\n  <w x=\"96 160 192 160\" f=\"0\"/>\n  <g x=\"96 160 96 192\" f=\"0\"/>\n  <RegulateurMPPT x=\"192 96 192 96\" f=\"0\" un=\"12\" eta=\"0.95\" imax=\"40\" vmx=\"50\"/>\n  <w x=\"320 96 416 96\" f=\"0\"/>\n  <w x=\"320 160 416 160\" f=\"0\"/>\n  <BatterieSti x=\"416 96 416 160\" f=\"0\" un=\"12\" cap=\"200\" s0=\"50\" ri=\"0.01\"/>\n  <g x=\"416 160 416 192\" f=\"0\"/>\n  <w x=\"416 96 512 96\" f=\"0\"/>\n  <w x=\"416 160 512 160\" f=\"0\"/>\n  <r x=\"512 96 512 160\" f=\"0\" r=\"4.8\"/>\n</cir>",
+ "env": {
+  "vent": 8
+ },
+ "allowed": null,
+ "editable": true,
+ "onglets": [
+  "activite",
+  "composants",
+  "mesures"
+ ],
+ "categorie": "Énergies renouvelables"
+},
+{
+ "id": "enr-journee",
+ "titre": "Bilan énergétique d'une journée (site isolé)",
+ "niveau": "Terminale STI2D (EE)",
+ "duree": "1 h",
+ "objectifs": "Faire le bilan énergétique d'une installation autonome sur 24 h : production, consommation, état de charge et autonomie.",
+ "consignes": [
+  "La journée est **accélérée : 1 s de simulation = 1 h**. L'heure simulée s'affiche ci-dessus ; la simulation démarre à minuit.",
+  "Installation : 3 panneaux de 100 Wc, régulateur MPPT, batterie 12 V 200 Ah chargée à 40 %, consommation constante d'environ 33 W (résistance de 4,8 Ω).",
+  "Onglet Mesures : cochez P(PV1) et charge(BAT1), lancez l'enregistrement et laissez tourner jusqu'à 24 h (24 s de simulation).",
+  "À la fin de la journée, survolez PV1 et BAT1 pour relever les énergies et l'état de charge."
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "texte": "Vers quelle heure la batterie commence-t-elle à se charger ?",
+   "type": "qcm",
+   "choix": [
+    "vers 7 h",
+    "vers 12 h",
+    "vers 17 h"
+   ],
+   "reponse": "vers 7 h"
+  },
+  {
+   "id": "q2",
+   "texte": "Énergie produite par les panneaux sur 24 h :",
+   "type": "nombre",
+   "reponse": 2.16,
+   "tol": 8,
+   "unite": "kWh"
+  },
+  {
+   "id": "q3",
+   "texte": "Énergie consommée par la charge sur 24 h (P × 24 h) :",
+   "type": "nombre",
+   "reponse": 790,
+   "tol": 6,
+   "unite": "Wh"
+  },
+  {
+   "id": "q4",
+   "texte": "État de charge de la batterie à la fin de la journée :",
+   "type": "nombre",
+   "reponse": 82.7,
+   "tol": 5,
+   "unite": "%"
+  },
+  {
+   "id": "q5",
+   "texte": "Autonomie sans soleil si l'on n'utilise que la moitié de la capacité (12 V × 200 Ah × 50 % / consommation journalière) :",
+   "type": "nombre",
+   "reponse": 1.5,
+   "tol": 10,
+   "unite": "jour(s)"
+  },
+  {
+   "id": "q6",
+   "texte": "Sur cette journée ensoleillée, le bilan énergétique de la batterie est…",
+   "type": "qcm",
+   "choix": [
+    "positif : elle termine plus chargée qu'au départ",
+    "négatif : elle termine moins chargée",
+    "nul"
+   ],
+   "reponse": "positif : elle termine plus chargée qu'au départ"
+  }
+ ],
+ "circuit": "<cir f=\"1\" ts=\"0.001\" ic=\"40\" cb=\"50\" pb=\"50\" vr=\"30\" mts=\"5e-11\">\n  <PanneauPV x=\"96 96 96 160\" f=\"0\" g=\"1000\" pc=\"100\" voc=\"22\" isc=\"6\" ns=\"36\" tc=\"25\" np=\"3\"/>\n  <w x=\"96 96 192 96\" f=\"0\"/>\n  <w x=\"96 160 192 160\" f=\"0\"/>\n  <g x=\"96 160 96 192\" f=\"0\"/>\n  <RegulateurMPPT x=\"192 96 192 96\" f=\"0\" un=\"12\" eta=\"0.95\" imax=\"30\" vmx=\"50\"/>\n  <w x=\"320 96 416 96\" f=\"0\"/>\n  <w x=\"320 160 416 160\" f=\"0\"/>\n  <BatterieSti x=\"416 96 416 160\" f=\"0\" un=\"12\" cap=\"200\" s0=\"40\" ri=\"0.01\"/>\n  <g x=\"416 160 416 192\" f=\"0\"/>\n  <w x=\"416 96 512 96\" f=\"0\"/>\n  <w x=\"416 160 512 160\" f=\"0\"/>\n  <r x=\"512 96 512 160\" f=\"0\" r=\"4.8\"/>\n</cir>",
+ "env": {
+  "journee": 1,
+  "accel": 3600,
+  "h0": 0,
+  "Gmax": 1000
+ },
+ "allowed": null,
+ "editable": true,
+ "onglets": [
+  "activite",
+  "composants",
+  "mesures"
+ ],
+ "categorie": "Énergies renouvelables"
+}
 ];
 window.CODE_EXEMPLES = {
  "Clignotement (Uno)": {

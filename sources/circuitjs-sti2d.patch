@@ -1,5 +1,5 @@
 diff --git a/ts/AmmeterElm.ts b/ts/AmmeterElm.ts
-index 00ede4d..c9332ea 100644
+index 00ede4dc..c9332ea2 100644
 --- a/ts/AmmeterElm.ts
 +++ b/ts/AmmeterElm.ts
 @@ -241,6 +241,7 @@ export class AmmeterElm extends CircuitElm {
@@ -11,7 +11,7 @@ index 00ede4d..c9332ea 100644
      }
  
 diff --git a/ts/CircuitElm.ts b/ts/CircuitElm.ts
-index 6efc3ab..59e6cd0 100644
+index 6efc3ab3..223dab7e 100644
 --- a/ts/CircuitElm.ts
 +++ b/ts/CircuitElm.ts
 @@ -61,6 +61,8 @@ export abstract class CircuitElm implements Editable {
@@ -23,17 +23,39 @@ index 6efc3ab..59e6cd0 100644
      static valueFont: Font;
      static valueFontSize: number = 12;
  
-@@ -1598,6 +1600,8 @@ export abstract class CircuitElm implements Editable {
+@@ -1377,8 +1379,10 @@ export abstract class CircuitElm implements Editable {
+         return ((x1 === y1 && x2 === y2) || (x1 === y2 && x2 === y1));
+     }
+ 
++    stiTag: string | null = null;
++    stiHL = false;
+     needsHighlight(): boolean {
+-        return CircuitElm.mouseElmRef === this || this.selected || CircuitElm.app.mouse.scopePlotRoles.has(this) ||
++        return this.stiHL || CircuitElm.mouseElmRef === this || this.selected || CircuitElm.app.mouse.scopePlotRoles.has(this) ||
+             // Test if the current mouseElm is a ScopeElm and, if so, does it belong to this elm
+             (CircuitElm.mouseElmRef !== null && CircuitElm.mouseElmRef.isScopeElm() &&
+              (CircuitElm.mouseElmRef as any).elmScope != null &&
+@@ -1598,6 +1602,18 @@ export abstract class CircuitElm implements Editable {
          p['getVoltage']     = (n: number) => this.getVoltageJS(n);
          p['getCurrent']     = () => this.getCurrent();
          p['getPostCount']   = () => this.getPostCount();
 +        p['getName']        = () => (this as any).name ?? (this as any).text ?? null;
 +        p['getPos']         = () => [this.x, this.y, this.x2, this.y2];
++        p['setTag']         = (t: string | null) => { this.stiTag = t; };
++        p['setHighlight']   = (b: boolean) => { this.stiHL = !!b; };
++        p['getPosts']       = () => { const r: number[][] = []; for (let i = 0; i < this.getPostCount(); i++) { const q = this.getPost(i); r.push(q ? [q.x, q.y] : [NaN, NaN]); } return r; };
++        p['getNodeIds']     = () => (this.nodes || []).map((n: any) => CircuitElm.sim.nodeList.indexOf(n));
++        p['setVoltageOverride'] = (v: number | null) => { const t: any = this; if (!('ovr' in t)) return false; const was = t.ovr == null; t.ovr = v; if (was !== (v == null)) CircuitElm.app.needAnalyze(); return true; };
++        p['setParam']       = (k: string, v: number) => { const t: any = this; if (typeof t.setSti2dParam == 'function') { t.setSti2dParam(k, v); return true; } return false; };
++        p['getParam']       = (k: string) => { const t: any = this; return typeof t.getSti2dParam == 'function' ? t.getSti2dParam(k) : null; };
++        p['_raw']           = () => this;
++        p['toggle']         = () => { const t: any = this; if (!this.isSwitchElm() || typeof t.toggle != 'function') return false; t.toggle(); CircuitElm.app.needAnalyze(); return true; };
++        p['getPower']       = () => { try { return this.getPower(); } catch (e) { return NaN; } };
      }
  
      getJavaScriptObject(): object { return this._jsProxy ?? this; }
 diff --git a/ts/CurrentElm.ts b/ts/CurrentElm.ts
-index d3514e2..31ed90b 100644
+index d3514e22..31ed90b7 100644
 --- a/ts/CurrentElm.ts
 +++ b/ts/CurrentElm.ts
 @@ -100,9 +100,18 @@ export class CurrentElm extends CircuitElm {
@@ -56,7 +78,7 @@ index d3514e2..31ed90b 100644
          this.doDots(g);
          if (this.showValues() && this.current !== 0) {
 diff --git a/ts/DiodeModel.ts b/ts/DiodeModel.ts
-index b43aab0..3020445 100644
+index b43aab04..3020445e 100644
 --- a/ts/DiodeModel.ts
 +++ b/ts/DiodeModel.ts
 @@ -147,6 +147,18 @@ export class DiodeModel implements Editable, Comparable<DiodeModel> {
@@ -79,15 +101,17 @@ index b43aab0..3020445 100644
  
          // for TL431
 diff --git a/ts/JSInterface.ts b/ts/JSInterface.ts
-index e93ac20..711a8b5 100644
+index e93ac20b..88ae9f35 100644
 --- a/ts/JSInterface.ts
 +++ b/ts/JSInterface.ts
-@@ -1,3 +1,4 @@
+@@ -1,3 +1,6 @@
++import { Locale } from "./Locale";
++import { Scope } from "./Scope";
 +import { CircuitElm } from "./CircuitElm";
  /*
      Copyright (C) Paul Falstad and Iain Sharp
  
-@@ -23,6 +24,7 @@ export class JSInterface {
+@@ -23,6 +26,7 @@ export class JSInterface {
  
      constructor(app: any) {
          this.app = app;
@@ -95,7 +119,7 @@ index e93ac20..711a8b5 100644
      }
  
      setExtVoltage(name: string, v: number): void {
-@@ -57,7 +59,32 @@ export class JSInterface {
+@@ -57,7 +61,32 @@ export class JSInterface {
      getTimeStep(): number { return this.app.sim.timeStep; }
      setTimeStep(ts: number): void { this.app.sim.timeStep = ts; }
      getMaxTimeStep(): number { return this.app.sim.maxTimeStep; }
@@ -129,7 +153,7 @@ index e93ac20..711a8b5 100644
  
      setupJSInterface(): void {
          const that = this;
-@@ -75,6 +102,14 @@ export class JSInterface {
+@@ -75,6 +104,22 @@ export class JSInterface {
              getCircuitAsSVG: () => that.doExportAsSVGFromAPI(),
              exportCircuit:  () => that.dumpCircuit(),
              importCircuit:  (circuit: string, subcircuitsOnly: boolean) => that.importCircuitFromText(circuit, subcircuitsOnly),
@@ -140,12 +164,20 @@ index e93ac20..711a8b5 100644
 +            setNFSymbols:   (b: boolean) => that.setNFSymbols(b),
 +            setEditable:    (b: boolean) => { that.app.menus.noEditCheckItem.setState(!b); },
 +            addElement:     (cls: string, x: number, y: number, x2: number, y2: number) => that.addElement(cls, x, y, x2, y2),
++            getViewCenter:  () => { const a: any = that.app, tr = a.transform, r = a.circuitArea; return [Math.round((r.width/2 - tr[4]) / tr[0] / 16) * 16, Math.round((r.height/2 - tr[5]) / tr[3] / 16) * 16]; },
++            repaint:        () => that.app.repaint(),
++            addScope:       (ids: number[], speed?: number) => { const a: any = that.app; const sm = a.scopeManager; if (sm.scopeCount == sm.scopes.length) return false; const i = sm.scopeCount++; const sc = new Scope(a, a.sim); sm.scopes[i] = sc; sc.position = i; sc.setElm(a.getElm(ids[0])); for (let k = 1; k < ids.length; k++) sc.addElm(a.getElm(ids[k])); if (speed) sc.speed = speed; a.needAnalyze(); return true; },
++            getCatalog:     () => { const m: any = that.app.menus; const out: any[] = []; m.elementLabels.forEach((lab: string, cls: string) => out.push({ cls, cat: Locale.LS(m.elementCategories.get(cls) || "Basic"), label: Locale.LS(lab) })); return out; },
++            setShowTags:    (b: boolean) => { (window as any).__stiShowTags = !!b; that.app.repaint(); },
++            setEnvironment: (k: string, v: number) => { const env = ((window as any).__stiEnv ||= {}); env[k] = v; },
++            getEnvironment: () => ({ ...((window as any).__stiEnv || {}) }),
++            getSimTime:     () => that.app.sim.t,
 +            resetSimulation: () => that.app.resetAction ? that.app.resetAction() : that.app.commands.menuPerformed("main","reset"),
          };
          const hook = (window as any).oncircuitjsloaded;
          if (hook)
 diff --git a/ts/LampElm.ts b/ts/LampElm.ts
-index bb81878..1761c0e 100644
+index bb818785..1761c0e7 100644
 --- a/ts/LampElm.ts
 +++ b/ts/LampElm.ts
 @@ -142,6 +142,11 @@ export class LampElm extends CircuitElm {
@@ -160,8 +192,55 @@ index bb81878..1761c0e 100644
          this.setVoltageColor(g, v1);
          CircuitElm.drawThickLine(g, this.lead1!, this.filament[0]);
          this.setVoltageColor(g, v2);
+diff --git a/ts/Menus.ts b/ts/Menus.ts
+index 034bbd6e..60858d44 100644
+--- a/ts/Menus.ts
++++ b/ts/Menus.ts
+@@ -505,7 +505,7 @@ export class Menus {
+         // ---- Assemble horizontal bar ----
+         this.addTopItem(this.menuBarRow, Locale.LS("File"),    fileMenu);
+         this.addTopItem(this.menuBarRow, Locale.LS("Edit"),    editMenu);
+-        this.addTopItem(this.menuBarRow, Locale.LS("Draw"),    drawMenu);
++        if (new URLSearchParams(location.search).get("hideDraw") !== "true") this.addTopItem(this.menuBarRow, Locale.LS("Draw"),    drawMenu);
+         this.addTopItem(this.menuBarRow, Locale.LS("Scopes"),  scopesMenu);
+         this.addTopItem(this.menuBarRow, Locale.LS("Options"), optMenu);
+         this.addTopItem(this.menuBarRow, Locale.LS("Tools"),   toolsMenu);
+@@ -666,6 +666,33 @@ export class Menus {
+         ], "Active Building Blocks");
+         menu.addSubmenu(subheadHtml + Locale.LS("Active Building Blocks"), activeBlocMenu);
+ 
++        // --- STI2D : électrotechnique et énergies renouvelables ---
++        const elecMenu = new Menu(this.app);
++        this.makeClassCheckItems(elecMenu, [
++            "Ajouter un réseau triphasé 230/400 V",            "ReseauTriElm",
++            "Ajouter un sectionneur porte-fusibles",           "SectionneurElm",
++            "Ajouter un disjoncteur (magnétothermique / différentiel)", "DisjoncteurElm",
++            "Ajouter un disjoncteur moteur",                   "MotorProtectionSwitchElm",
++            "Ajouter une bobine de contacteur ou de relais",   "RelayCoilElm",
++            "Ajouter des contacts de puissance (contacteur)",  "ContactPuissanceElm",
++            "Ajouter un contact auxiliaire (NO / NF)",         "RelayContactElm",
++            "Ajouter un relais thermique",                     "RelaisThermiqueElm",
++            "Ajouter un relais temporisé",                     "TimeDelayRelayElm",
++            "Ajouter un moteur asynchrone triphasé",           "ThreePhaseMotorElm",
++            "Ajouter un moteur asynchrone monophasé",          "MoteurMonoElm",
++        ], "Électrotechnique");
++        menu.addSubmenu(subheadHtml + "Électrotechnique", elecMenu);
++
++        const enrMenu = new Menu(this.app);
++        this.makeClassCheckItems(enrMenu, [
++            "Ajouter un panneau photovoltaïque",               "PanneauPVElm",
++            "Ajouter une éolienne",                            "EolienneElm",
++            "Ajouter un régulateur de charge MPPT",            "RegulateurMPPTElm",
++            "Ajouter une batterie (avec état de charge)",      "BatterieStiElm",
++            "Ajouter un onduleur",                             "OnduleurElm",
++        ], "Énergies renouvelables");
++        menu.addSubmenu(subheadHtml + "Énergies renouvelables", enrMenu);
++
+         const gateMenu = new Menu(this.app);
+         this.makeClassCheckItems(gateMenu, [
+             "Add Logic Input",  "LogicInputElm",
 diff --git a/ts/MosfetModel.ts b/ts/MosfetModel.ts
-index 4ea0f81..654ca80 100644
+index 4ea0f818..654ca80d 100644
 --- a/ts/MosfetModel.ts
 +++ b/ts/MosfetModel.ts
 @@ -131,6 +131,12 @@ export class MosfetModel implements Editable, Comparable<MosfetModel> {
@@ -177,8 +256,23 @@ index 4ea0f81..654ca80 100644
  
          const noDiodeDefault = new MosfetModel("default-nodiode", 1.5, .02);
          noDiodeDefault.bodyDiode = false;
+diff --git a/ts/MotorProtectionSwitchElm.ts b/ts/MotorProtectionSwitchElm.ts
+index f21dd8df..a6b5ca50 100644
+--- a/ts/MotorProtectionSwitchElm.ts
++++ b/ts/MotorProtectionSwitchElm.ts
+@@ -225,8 +225,8 @@ export class MotorProtectionSwitchElm extends CircuitElm {
+     setSwitchPositions(): void {
+         const switchPosition = this.blown ? 0 : 1;
+         for (const ce of CircuitElm.sim.elmList) {
+-            if (ce instanceof RelayContactElm && (ce as RelayContactElm).label === this.label)
+-                (ce as RelayContactElm).setContactPosition(switchPosition, RelayCoilElm.TYPE_NORMAL);
++            if ((ce instanceof RelayContactElm || (ce as any).isStiContact) && (ce as any).label === this.label)
++                (ce as any).setContactPosition(switchPosition, RelayCoilElm.TYPE_NORMAL);
+         }
+     }
+ 
 diff --git a/ts/MouseManager.ts b/ts/MouseManager.ts
-index e64e67c..154362b 100644
+index e64e67cf..ae81943a 100644
 --- a/ts/MouseManager.ts
 +++ b/ts/MouseManager.ts
 @@ -1544,6 +1544,14 @@ export class MouseManager {
@@ -189,7 +283,7 @@ index e64e67c..154362b 100644
 +	    const allow = CircuitElm.allowedElements;
 +	    const m = this.ui.mouseModeStr;
 +	    if (allow != null && m != "WireElm" && allow.indexOf(m) < 0) {
-+		window.alert("Composant non autorisé dans cette activité.");
++		const cj = (window as any).CircuitJS1; if (cj && typeof cj.onrefuse == "function") cj.onrefuse(m); else window.alert("Composant non autorisé dans cette activité.");
 +		return;
 +	    }
 +	}
@@ -197,7 +291,7 @@ index e64e67c..154362b 100644
  	try {
  	    this.dragElm = this.sim.constructElement(this.ui.mouseModeStr, x0, y0);
 diff --git a/ts/ProbeElm.ts b/ts/ProbeElm.ts
-index c73d6d7..87b6ced 100644
+index c73d6d76..87b6cedf 100644
 --- a/ts/ProbeElm.ts
 +++ b/ts/ProbeElm.ts
 @@ -168,7 +168,7 @@ export class ProbeElm extends CircuitElm {
@@ -209,8 +303,1353 @@ index c73d6d7..87b6ced 100644
  
      draw(g: Graphics): void {
          g.save();
+diff --git a/ts/RailElm.ts b/ts/RailElm.ts
+index cd9a5124..9a368c40 100644
+--- a/ts/RailElm.ts
++++ b/ts/RailElm.ts
+@@ -108,7 +108,7 @@ export class RailElm extends VoltageElm {
+     }
+     stamp(): void {
+         const vsNode = this.internalResistance > 0 ? this.nodes[1] : this.nodes[0];
+-        if (this.waveform == VoltageElm.WF_DC)
++        if (this.waveform == VoltageElm.WF_DC && this.ovr == null)
+             CircuitElm.sim.stampVoltageSource(CircuitNode.ground, vsNode, this.voltSource, this.getVoltage());
+         else
+             CircuitElm.sim.stampVoltageSource(CircuitNode.ground, vsNode, this.voltSource);
+@@ -117,7 +117,7 @@ export class RailElm extends VoltageElm {
+     }
+     doStep(): void {
+         const vsNode = this.internalResistance > 0 ? this.nodes[1] : this.nodes[0];
+-        if (this.waveform != VoltageElm.WF_DC)
++        if (this.waveform != VoltageElm.WF_DC || this.ovr != null)
+             CircuitElm.sim.updateVoltageSource(CircuitNode.ground, vsNode, this.voltSource, this.getVoltage());
+     }
+     hasGroundConnection(n1: number): boolean { return true; }
+diff --git a/ts/RelayCoilElm.ts b/ts/RelayCoilElm.ts
+index 8b366752..5a24dbac 100644
+--- a/ts/RelayCoilElm.ts
++++ b/ts/RelayCoilElm.ts
+@@ -269,7 +269,7 @@ export class RelayCoilElm extends CircuitElm {
+     startIteration(): void {
+         this.ind.startIteration(this.nodes[this.nCoil1].v - this.nodes[this.nCoil3].v);
+         const absCurrent = Math.abs(this.coilCurrent);
+-        const a = Math.exp(-CircuitElm.sim.timeStep * 1e3);
++        const a = Math.exp(-CircuitElm.sim.timeStep * 100); // STI2D : filtre de 10 ms (bobines en alternatif)
+         this.avgCurrent = a * this.avgCurrent + (1 - a) * absCurrent;
+         const oldSwitchPosition = this.switchPosition;
+         if (this.state === 0) {
+@@ -309,8 +309,8 @@ export class RelayCoilElm extends CircuitElm {
+ 
+     toggleSwitchPositions(): void {
+         for (const ce of this.elmList) {
+-            if (ce instanceof RelayContactElm && (ce as RelayContactElm).label === this.label)
+-                (ce as RelayContactElm).setContactPosition(1 - this.switchPosition, this.type);
++            if ((ce instanceof RelayContactElm || (ce as any).isStiContact) && (ce as any).label === this.label)
++                (ce as any).setContactPosition(1 - this.switchPosition, this.type);
+         }
+     }
+ 
+@@ -319,8 +319,8 @@ export class RelayCoilElm extends CircuitElm {
+     // switchPosition value actually changing
+     setSwitchPositions(position: number): void {
+         for (const ce of this.elmList) {
+-            if (ce instanceof RelayContactElm && (ce as RelayContactElm).label === this.label)
+-                (ce as RelayContactElm).setContactPosition(position, this.type);
++            if ((ce instanceof RelayContactElm || (ce as any).isStiContact) && (ce as any).label === this.label)
++                (ce as any).setContactPosition(position, this.type);
+         }
+     }
+ 
+diff --git a/ts/Sti2dPowerElms.ts b/ts/Sti2dPowerElms.ts
+new file mode 100644
+index 00000000..97c134c5
+--- /dev/null
++++ b/ts/Sti2dPowerElms.ts
+@@ -0,0 +1,1080 @@
++/*
++    Ajouts STI2D : appareillage électrotechnique (symboles NF), réseau triphasé,
++    moteur asynchrone monophasé et énergies renouvelables (PV, éolienne,
++    régulateur MPPT, batterie, onduleur).  Modèles simplifiés à but pédagogique.
++
++    Ce fichier fait partie d'une version modifiée de CircuitJS1 (Paul Falstad),
++    distribuée sous licence GNU GPL v2 ou ultérieure.
++*/
++
++import { CircuitElm } from "./CircuitElm";
++import { CircuitNode } from "./CircuitNode";
++import { CircuitXMLSerializer } from "./CircuitXMLSerializer";
++import { CircuitXMLDeserializer } from "./CircuitXMLDeserializer";
++import { Color } from "./Color";
++import { EditInfo } from "./EditInfo";
++import { Graphics } from "./Graphics";
++import { Point } from "./Point";
++import { Rectangle } from "./Rectangle";
++import { RelayContactElm } from "./RelayContactElm";
++import { RelayCoilElm } from "./RelayCoilElm";
++import { StringTokenizer } from "./StringTokenizer";
++import { VoltageSource } from "./VoltageSource";
++
++// ---------------------------------------------------------------- outils
++const ENV = (): any => (window as any).__stiEnv || {};
++const ACCEL = (): number => { const a = +ENV().accel; return a > 0 ? a : 1; };
++const SQ2 = Math.SQRT2;
++
++function fmt(v: number, u: string, d = 3): string {
++    if (!isFinite(v)) return "—";
++    const a = Math.abs(v);
++    if (a < 1e-7) return "0 " + u;
++    let s: string;
++    if (a !== 0 && a < 1e-3) s = (v * 1e6).toPrecision(d) + " µ" + u;
++    else if (a !== 0 && a < 1) s = (v * 1e3).toPrecision(d) + " m" + u;
++    else if (a >= 1e3) s = (v / 1e3).toPrecision(d) + " k" + u;
++    else s = v.toPrecision(d) + " " + u;
++    return s.replace(".", ",");
++}
++
++/** heure simulée (journée accélérée) */
++export function stiHeure(): number {
++    const e = ENV();
++    const h0 = e.h0 != null ? +e.h0 : 6;
++    return ((h0 + CircuitElm.sim.t * ACCEL() / 3600) % 24 + 24) % 24;
++}
++/** éclairement solaire (W/m²) : curseur global, profil de journée ou valeur propre */
++function eclairement(own: number): number {
++    const e = ENV();
++    if (e.journee) {
++        const h = stiHeure();
++        const gmax = e.Gmax != null ? +e.Gmax : 1000;
++        const s = Math.sin(Math.PI * (h - 6) / 12);
++        return s > 0 ? gmax * Math.pow(s, 1.3) : 0;
++    }
++    return e.G != null ? +e.G : own;
++}
++
++abstract class StiBase extends CircuitElm {
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f);
++    }
++    params: { [k: string]: number } = {};
++    /** liste [clé, libellé, min] des paramètres éditables */
++    abstract paramList(): [string, string, number?][];
++    dumpXml(doc: Document, elem: Element): void {
++        super.dumpXml(doc, elem);
++        for (const [k] of this.paramList()) CircuitXMLSerializer.dumpAttr(elem, k, this.params[k]);
++        if (this.label) CircuitXMLSerializer.dumpAttr(elem, "lb", this.label);
++    }
++    undumpXml(xml: CircuitXMLDeserializer): void {
++        super.undumpXml(xml);
++        for (const [k] of this.paramList()) this.params[k] = xml.parseDoubleAttr(k, this.params[k]);
++        this.label = xml.parseStringAttr("lb", this.label) ?? this.label;
++        this.paramsChanged();
++    }
++    label: string = "";
++    hasLabel(): boolean { return false; }
++    paramsChanged(): void {}
++    getEditInfo(n: number): EditInfo | null {
++        const pl = this.paramList();
++        if (n < pl.length) return new EditInfo(pl[n][1], this.params[pl[n][0]], 0, 0);
++        if (n === pl.length && this.hasLabel()) return new EditInfo("Repère (liaison)", this.label);
++        return null;
++    }
++    setEditValue(n: number, ei: EditInfo): void {
++        const pl = this.paramList();
++        if (n < pl.length) {
++            const mn = pl[n][2];
++            if (mn != null && ei.value < mn) return;
++            this.params[pl[n][0]] = ei.value; this.paramsChanged(); this.setPoints();
++        } else if (n === pl.length && this.hasLabel()) this.label = ei.textf!.value;
++    }
++    setSti2dParam(k: string, v: number): void { if (k in this.params) { this.params[k] = v; this.paramsChanged(); this.setPoints(); CircuitElm.app.needAnalyze(); } }
++    getSti2dParam(k: string): number | null { const m = (this as any).measures?.(); if (m && k in m) return m[k]; return k in this.params ? this.params[k] : null; }
++    canFlipX(): boolean { return false; }
++    canFlipY(): boolean { return false; }
++    outlineColor(g: Graphics): void { g.setColor(this.needsHighlight() ? CircuitElm.selectColor : CircuitElm.lightGrayColor); }
++    textColor(g: Graphics): void { g.setColor(this.needsHighlight() ? CircuitElm.selectColor : CircuitElm.whiteColor); }
++    text(g: Graphics, s: string, x: number, y: number, size = 11, align: CanvasTextAlign = "center", bold = false): void {
++        const ctx = g.context; ctx.save();
++        ctx.font = (bold ? "bold " : "") + size + "px sans-serif"; ctx.textAlign = align; ctx.textBaseline = "middle";
++        g.drawString(s, x, y); ctx.restore();
++    }
++}
++
++// ================================================================ appareils multipolaires
++const SP = 32;      // écart entre pôles
++const H = 96;       // hauteur d'un pôle
++
++abstract class StiPolesElm extends StiBase {
++    posts: Point[] = [];
++    currents: number[] = [];
++    curcounts: number[] = [];
++    closed = true;          // état de la manœuvre
++    tripped = false;        // déclenchement (disjoncteur, relais)
++    readonly ron = 1e-3;
++    readonly roff = 1e9;
++
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++    }
++    nPoles(): number { const np = this.params && this.params.np; return Math.max(1, Math.min(4, Math.round(np || 3))); }
++    poleClosed(i: number): boolean { return this.closed && !this.tripped; }
++    dumpXml(doc: Document, elem: Element): void {
++        super.dumpXml(doc, elem);
++        CircuitXMLSerializer.dumpAttr(elem, "ma", this.closed);
++    }
++    undumpXml(xml: CircuitXMLDeserializer): void {
++        super.undumpXml(xml);
++        this.closed = xml.parseBooleanAttr("ma", this.closed);
++    }
++    setPoints(): void {
++        super.setPoints();
++        const n = this.nPoles();
++        this.posts = [];
++        for (let i = 0; i < n; i++) {
++            this.posts.push(new Point(this.x + i * SP, this.y));
++            this.posts.push(new Point(this.x + i * SP, this.y + H));
++        }
++        if (this.currents.length !== n) { this.currents = new Array(n).fill(0); this.curcounts = new Array(n).fill(0); }
++        this.allocNodes();
++    }
++    paramsChanged(): void { const n = this.nPoles(); this.currents = new Array(n).fill(0); this.curcounts = new Array(n).fill(0); }
++    getPostCount(): number { return this.nPoles() * 2; }
++    getPost(n: number): Point { return this.posts[n]; }
++    getConnection(n1: number, n2: number): boolean { return Math.trunc(n1 / 2) === Math.trunc(n2 / 2); }
++    nonLinear(): boolean { return true; }
++    stamp(): void { for (let i = 0; i < this.getPostCount(); i++) CircuitElm.sim.stampNonLinear(this.nodes[i]); }
++    doStep(): void {
++        for (let i = 0; i < this.nPoles(); i++)
++            CircuitElm.sim.stampResistor(this.nodes[i * 2], this.nodes[i * 2 + 1], this.poleClosed(i) ? this.ron : this.roff);
++    }
++    calculateCurrent(): void {
++        for (let i = 0; i < this.nPoles(); i++)
++            this.currents[i] = (this.nodes[i * 2].v - this.nodes[i * 2 + 1].v) / (this.poleClosed(i) ? this.ron : this.roff);
++    }
++    getCurrentIntoNode(n: number): number { const c = this.currents[Math.trunc(n / 2)] || 0; return (n % 2 === 1) ? c : -c; }
++    getCurrent(): number { return this.currents[0] || 0; }
++    getVoltageDiff(): number { return this.nodes[0].v - this.nodes[1].v; }
++    reset(): void { super.reset(); this.tripped = false; this.currents.fill(0); }
++
++    // manœuvre à la souris
++    isSwitchElm(): boolean { return true; }
++    momentary = false;
++    getSwitchRect(): Rectangle { return this.boundingBox; }
++    toggle(): void { if (this.tripped) { this.tripped = false; this.closed = true; } else this.closed = !this.closed; this.afterToggle(); }
++    afterToggle(): void {}
++    isLogicInputElm(): boolean { return false; }
++
++    drawLeadsAndDots(g: Graphics, top: number, bot: number): void {
++        for (let i = 0; i < this.nPoles(); i++) {
++            const x = this.x + i * SP;
++            this.setVoltageColor(g, this.nodes[i * 2].v); g.drawLine(x, this.y, x, this.y + top);
++            this.setVoltageColor(g, this.nodes[i * 2 + 1].v); g.drawLine(x, this.y + bot, x, this.y + H);
++            if (this.poleClosed(i)) {
++                this.curcounts[i] = this.updateDotCountImpl(this.currents[i], this.curcounts[i]);
++                this.drawDots(g, this.posts[i * 2], new Point(x, this.y + top), this.curcounts[i]);
++                this.drawDots(g, new Point(x, this.y + bot), this.posts[i * 2 + 1], this.curcounts[i]);
++            }
++        }
++    }
++    /** contact à couteau : contact fixe en haut (yTop), pivot en bas (yBot) */
++    drawBlade(g: Graphics, x: number, yTop: number, yBot: number, closed: boolean): Point {
++        const tip = closed ? new Point(x, yTop) : new Point(x - 14, yTop + 4);
++        g.drawLine(x, yBot, tip.x, tip.y);
++        return new Point((x + tip.x) / 2, (yBot + tip.y) / 2);
++    }
++    drawLink(g: Graphics, pts: Point[], extraLeft = 0): void {
++        if (pts.length < 1) return;
++        g.setLineDash(4, 3);
++        g.drawLine(pts[0].x - extraLeft, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y);
++        g.setLineDash(0, 0);
++    }
++    poleName(i: number): string { const n = this.nPoles(); return (n === 2 || n === 4) && i === n - 1 ? "N" : "L" + (i + 1); }
++    getInfo(arr: string[]): void {
++        arr[0] = this.titre();
++        arr[1] = this.tripped ? "déclenché" : (this.closed ? "fermé" : "ouvert");
++        for (let i = 0; i < this.nPoles() && i < 4; i++) arr[2 + i] = "I(" + this.poleName(i) + ") = " + fmt(Math.abs(this.currents[i]), "A");
++    }
++    abstract titre(): string;
++}
++
++// ---------- sectionneur porte-fusibles
++export class SectionneurElm extends StiPolesElm {
++    heat: number[] = [];
++    blown: boolean[] = [];
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { np: 3, in: 10, am: 1 };
++        this.paramsChanged();
++        this.setPoints();
++    }
++    getDumpType(): number { return 600; }
++    paramList(): [string, string, number?][] { return [["np", "Nombre de pôles (1 à 4)", 1], ["in", "Calibre des fusibles In (A)", 0.01], ["am", "Fusibles aM (1) ou gG (0)", 0]]; }
++    titre(): string { return "Sectionneur porte-fusibles " + (this.params.am ? "aM" : "gG") + " " + fmt(this.params.in, "A", 2); }
++    paramsChanged(): void { super.paramsChanged(); const n = this.nPoles(); this.heat = new Array(n).fill(0); this.blown = new Array(n).fill(false); }
++    poleClosed(i: number): boolean { return this.closed && !this.blown[i]; }
++    reset(): void { super.reset(); this.heat.fill(0); this.blown.fill(false); }
++    afterToggle(): void { if (!this.closed) { this.blown.fill(false); this.heat.fill(0); } }
++    startIteration(): void {
++        const dt = CircuitElm.sim.timeStep, In = this.params.in;
++        const am = this.params.am >= 0.5;
++        const k = am ? 6.3 : 1.6, tau = am ? 1 : 30;       // seuil (× In) et constante de temps (s)
++        let chg = false;
++        for (let i = 0; i < this.nPoles(); i++) {
++            if (this.blown[i]) continue;
++            const r = this.currents[i] / In;
++            this.heat[i] += (r * r - this.heat[i]) * dt / tau;
++            if (this.heat[i] > k * k || Math.abs(this.currents[i]) > 20 * In * SQ2) { this.blown[i] = true; chg = true; }
++        }
++        if (chg) CircuitElm.app.needAnalyze();
++    }
++    draw(g: Graphics): void {
++        this.setBbox(this.x - 22, this.y, this.x + (this.nPoles() - 1) * SP + 8, this.y + H);
++        this.drawLeadsAndDots(g, 18, 70);
++        const mids: Point[] = [];
++        for (let i = 0; i < this.nPoles(); i++) {
++            const x = this.x + i * SP;
++            this.outlineColor(g);
++            // fusible
++            g.drawRect(x - 5, this.y + 18, 10, 22);
++            g.drawLine(x, this.y + 18, x, this.y + 40);
++            if (this.blown[i]) { g.setColor(new Color(230, 60, 60)); g.drawLine(x - 5, this.y + 18, x + 5, this.y + 40); g.drawLine(x + 5, this.y + 18, x - 5, this.y + 40); this.outlineColor(g); }
++            g.drawLine(x, this.y + 40, x, this.y + 46);
++            // marque du sectionneur (trait perpendiculaire au contact fixe)
++            g.drawLine(x - 5, this.y + 46, x + 5, this.y + 46);
++            mids.push(this.drawBlade(g, x, this.y + 46, this.y + 70, this.closed));
++        }
++        this.outlineColor(g);
++        this.drawLink(g, mids, 14);
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void {
++        super.getInfo(arr);
++        if (this.blown.some(b => b)) arr[1] = "fusible(s) fondu(s) : " + this.blown.map((b, i) => b ? this.poleName(i) : "").filter(s => s).join(", ") + " (cliquer pour ouvrir et remplacer)";
++    }
++}
++
++// ---------- disjoncteur magnétothermique (option différentielle)
++export class DisjoncteurElm extends StiPolesElm {
++    heat: number[] = [];
++    cause = "";
++    fuiteT = 0;
++    ifuite = 0;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { np: 2, in: 16, cb: 2, di: 0, idn: 0.03 };
++        this.paramsChanged();
++        this.setPoints();
++    }
++    getDumpType(): number { return 601; }
++    paramList(): [string, string, number?][] {
++        return [["np", "Nombre de pôles (1 à 4 ; le dernier est N si 2 ou 4)", 1], ["in", "Calibre In (A)", 0.01],
++            ["cb", "Courbe : 1 = B, 2 = C, 3 = D", 1], ["di", "Différentiel (1 = oui)", 0], ["idn", "Sensibilité IΔn (A)", 0.001]];
++    }
++    titre(): string { return (this.params.di >= 0.5 ? "Disjoncteur différentiel " + fmt(this.params.idn, "A", 2) + " " : "Disjoncteur ") + "courbe " + "BCD"[Math.max(0, Math.min(2, Math.round(this.params.cb) - 1))] + " " + fmt(this.params.in, "A", 2); }
++    paramsChanged(): void { super.paramsChanged(); this.heat = new Array(this.nPoles()).fill(0); }
++    reset(): void { super.reset(); this.heat.fill(0); this.cause = ""; this.fuiteT = 0; this.ifuite = 0; }
++    toggle(): void { super.toggle(); if (!this.tripped) { this.heat.fill(0); this.cause = ""; this.fuiteT = 0; } }
++    startIteration(): void {
++        if (!this.closed || this.tripped) { this.ifuite = 0; return; }
++        const dt = CircuitElm.sim.timeStep, In = this.params.in;
++        const kmag = [4, 7.5, 14][Math.max(0, Math.min(2, Math.round(this.params.cb) - 1))];
++        const tau = 20, kth = 1.3;
++        let trip = "";
++        let sum = 0;
++        for (let i = 0; i < this.nPoles(); i++) {
++            const c = this.currents[i]; sum += c;
++            const r = c / In;
++            this.heat[i] += (r * r - this.heat[i]) * dt / tau;
++            if (this.heat[i] > kth * kth) trip = "surcharge (déclencheur thermique)";
++            if (Math.abs(c) > kmag * In * SQ2) trip = "court-circuit (déclencheur magnétique)";
++        }
++        // différentiel : valeur efficace glissante du courant de fuite
++        this.ifuite += (sum * sum - this.ifuite) * Math.min(1, dt / 0.01);
++        if (this.params.di >= 0.5 && this.nPoles() >= 2) {
++            if (Math.sqrt(this.ifuite) > 0.8 * this.params.idn) { this.fuiteT += dt; if (this.fuiteT > 0.02) trip = "défaut d'isolement (différentiel)"; }
++            else this.fuiteT = 0;
++        }
++        if (trip) { this.tripped = true; this.cause = trip; CircuitElm.app.needAnalyze(); }
++    }
++    draw(g: Graphics): void {
++        const n = this.nPoles();
++        this.setBbox(this.x - 22, this.y, this.x + (n - 1) * SP + 26, this.y + H);
++        this.drawLeadsAndDots(g, 24, this.params.di >= 0.5 ? 58 : 66);
++        const mids: Point[] = [];
++        const yb = this.params.di >= 0.5 ? 58 : 66;
++        for (let i = 0; i < n; i++) {
++            const x = this.x + i * SP;
++            this.outlineColor(g);
++            // croix du disjoncteur sur le contact fixe
++            g.drawLine(x - 4, this.y + 20, x + 4, this.y + 28); g.drawLine(x + 4, this.y + 20, x - 4, this.y + 28);
++            mids.push(this.drawBlade(g, x, this.y + 24, this.y + yb, this.closed && !this.tripped));
++        }
++        this.outlineColor(g);
++        this.drawLink(g, mids, 14);
++        // déclencheurs
++        this.text(g, "I>", this.x + (n - 1) * SP + 16, this.y + 36, 10);
++        g.drawRect(this.x + (n - 1) * SP + 6, this.y + 46, 12, 8);
++        if (this.params.di >= 0.5) {
++            const cx = this.x + (n - 1) * SP / 2;
++            g.context.beginPath(); g.context.ellipse(cx, this.y + 74, (n - 1) * SP / 2 + 9, 5, 0, 0, 2 * Math.PI); g.context.stroke();
++            this.text(g, "IΔ", this.x + (n - 1) * SP + 18, this.y + 74, 10);
++        }
++        if (this.tripped) { g.setColor(new Color(230, 60, 60)); this.text(g, "déclenché", this.x + (n - 1) * SP / 2, this.y + H / 2 + 2, 9, "center", true); }
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void {
++        super.getInfo(arr);
++        if (this.tripped) arr[1] = "déclenché : " + this.cause + " (cliquer pour réarmer)";
++        if (this.params.di >= 0.5) arr[2 + Math.min(4, this.nPoles())] = "courant de fuite = " + fmt(Math.sqrt(this.ifuite), "A");
++    }
++    measures(): any { return { fuite: Math.sqrt(this.ifuite), declenche: this.tripped ? 1 : 0 }; }
++}
++
++// ---------- contacts de puissance d'un contacteur (liés à une bobine par le repère)
++export class ContactPuissanceElm extends StiPolesElm {
++    isStiContact = true;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { np: 3 };
++        this.label = "KM1";
++        this.closed = false;
++        this.paramsChanged();
++        this.setPoints();
++    }
++    hasLabel(): boolean { return true; }
++    getDumpType(): number { return 602; }
++    paramList(): [string, string, number?][] { return [["np", "Nombre de pôles (1 à 4)", 1]]; }
++    titre(): string { return "Contacts de puissance " + this.label; }
++    isSwitchElm(): boolean { return false; }
++    reset(): void { super.reset(); this.closed = false; }
++    // appelé par la bobine (RelayCoilElm) : position 0 = bobine alimentée
++    setContactPosition(pos: number, type: number): void {
++        const c = pos === 0;
++        if (c !== this.closed) { this.closed = c; CircuitElm.app.needAnalyze(); }
++    }
++    draw(g: Graphics): void {
++        const n = this.nPoles();
++        this.setBbox(this.x - 22, this.y, this.x + (n - 1) * SP + 26, this.y + H);
++        this.drawLeadsAndDots(g, 30, 66);
++        const mids: Point[] = [];
++        for (let i = 0; i < n; i++) {
++            const x = this.x + i * SP;
++            this.outlineColor(g);
++            // demi-cercle du contacteur sur le contact fixe
++            g.context.beginPath(); g.context.arc(x + 4, this.y + 30, 4, Math.PI / 2, 3 * Math.PI / 2, true); g.context.stroke();
++            mids.push(this.drawBlade(g, x, this.y + 30, this.y + 66, this.closed));
++        }
++        this.outlineColor(g);
++        this.drawLink(g, mids, 14);
++        this.textColor(g);
++        this.text(g, this.label, this.x + (n - 1) * SP + 8, this.y + 48, 11, "left", true);
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void { super.getInfo(arr); arr[1] = this.closed ? "fermés (bobine alimentée)" : "ouverts (bobine non alimentée)"; }
++}
++
++// ---------- relais thermique (contacts 95-96 / 97-98 = contacts de relais portant le même repère)
++export class RelaisThermiqueElm extends StiPolesElm {
++    heat: number[] = [];
++    inited = false;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { np: 3, ir: 4, cl: 10 };
++        this.label = "F2";
++        this.paramsChanged();
++        this.setPoints();
++    }
++    hasLabel(): boolean { return true; }
++    getDumpType(): number { return 603; }
++    paramList(): [string, string, number?][] { return [["np", "Nombre de pôles (1 à 3)", 1], ["ir", "Réglage Ir (A)", 0.01], ["cl", "Classe de déclenchement (10, 20, 30)", 1]]; }
++    titre(): string { return "Relais thermique " + this.label + " (Ir = " + fmt(this.params.ir, "A", 2) + ")"; }
++    paramsChanged(): void { super.paramsChanged(); this.heat = new Array(this.nPoles()).fill(0); }
++    poleClosed(i: number): boolean { return true; }
++    getConnection(n1: number, n2: number): boolean { return Math.trunc(n1 / 2) === Math.trunc(n2 / 2); }
++    reset(): void { super.reset(); this.heat.fill(0); this.setContacts(); }
++    toggle(): void { this.tripped = false; this.heat.fill(0); this.setContacts(); }
++    setContacts(): void {
++        const pos = this.tripped ? 0 : 1;
++        for (const ce of CircuitElm.sim.elmList)
++            if (ce instanceof RelayContactElm && (ce as RelayContactElm).label === this.label)
++                (ce as RelayContactElm).setContactPosition(pos, RelayCoilElm.TYPE_NORMAL);
++    }
++    startIteration(): void {
++        if (!this.inited) { this.inited = true; this.setContacts(); }
++        if (this.tripped) return;
++        const dt = CircuitElm.sim.timeStep, ir = this.params.ir;
++        const tau = 4 * Math.max(1, this.params.cl);       // modèle accéléré pour la classe : rotor bloqué (≈ 6 Ir) -> ≈ 1,5 s en classe 10
++        for (let i = 0; i < this.nPoles(); i++) {
++            const r = this.currents[i] / ir;
++            this.heat[i] += (r * r - this.heat[i]) * dt / tau;
++            if (this.heat[i] > 1.2 * 1.2) { this.tripped = true; this.setContacts(); CircuitElm.app.needAnalyze(); break; }
++        }
++    }
++    draw(g: Graphics): void {
++        const n = this.nPoles();
++        this.setBbox(this.x - 14, this.y, this.x + (n - 1) * SP + 26, this.y + H);
++        this.drawLeadsAndDots(g, 30, 66);
++        this.outlineColor(g);
++        g.drawRect(this.x - 12, this.y + 30, (n - 1) * SP + 24, 36);
++        for (let i = 0; i < n; i++) {
++            const x = this.x + i * SP;
++            const t = Math.min(1, this.heat[i] / 1.44);
++            g.setColor(t > 0.05 ? new Color(255, Math.round(220 * (1 - t)), 0) : (this.needsHighlight() ? CircuitElm.selectColor : CircuitElm.lightGrayColor));
++            g.drawLine(x, this.y + 30, x, this.y + 38); g.drawLine(x, this.y + 38, x - 7, this.y + 38); g.drawLine(x - 7, this.y + 38, x - 7, this.y + 56);
++            g.drawLine(x - 7, this.y + 56, x, this.y + 56); g.drawLine(x, this.y + 56, x, this.y + 66);
++        }
++        this.textColor(g);
++        this.text(g, this.label, this.x + (n - 1) * SP + 16, this.y + 48, 11, "left", true);
++        if (this.tripped) { g.setColor(new Color(230, 60, 60)); this.text(g, "déclenché", this.x + (n - 1) * SP / 2, this.y + 24, 9, "center", true); }
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void {
++        super.getInfo(arr);
++        arr[1] = this.tripped ? "déclenché (surcharge) — cliquer pour réarmer" : "échauffement " + Math.round(100 * Math.max(...this.heat) / 1.44) + " % du seuil";
++    }
++}
++
++// ================================================================ réseau triphasé 230/400 V
++export class ReseauTriElm extends StiBase {
++    posts: Point[] = [];
++    vs: VoltageSource[] = [];
++    icur: number[] = [0, 0, 0, 0];
++    curcounts: number[] = [0, 0, 0, 0];
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { vs: 230, fr: 50, nt: 1 };
++        this.setPoints();
++    }
++    getDumpType(): number { return 604; }
++    paramList(): [string, string, number?][] { return [["vs", "Tension simple V (V eff.)", 0], ["fr", "Fréquence (Hz)", 0.1], ["nt", "Neutre relié à la terre (1 = oui)", 0]]; }
++    setPoints(): void {
++        super.setPoints();
++        this.posts = [0, 1, 2, 3].map(i => new Point(this.x + i * SP, this.y));
++        this.allocNodes();
++    }
++    getPostCount(): number { return 4; }
++    getPost(n: number): Point { return this.posts[n]; }
++    getVoltageSourceCount(): number { return (this.params && this.params.nt != null ? this.params.nt : 1) >= 0.5 ? 4 : 3; }
++    setVoltageSource(n: number, v: VoltageSource): void { this.vs[n] = v; if (n < 3) v.setNodes(this.nodes[3], this.nodes[n]); else v.setNodes(CircuitNode.ground, this.nodes[3]); }
++    hasGroundConnection(n: number): boolean { return (this.params && this.params.nt != null ? this.params.nt : 1) >= 0.5 && n === 3; }
++    getConnection(n1: number, n2: number): boolean { return true; }
++    ucomp(): number { const u = this.params.vs * Math.sqrt(3); return Math.abs(u - Math.round(u / 10) * 10) < 3 ? Math.round(u / 10) * 10 : Math.round(u); }
++    phase(k: number): number { return Math.sin(2 * Math.PI * this.params.fr * CircuitElm.sim.t - k * 2 * Math.PI / 3) * this.params.vs * SQ2; }
++    stamp(): void {
++        for (let k = 0; k < 3; k++) CircuitElm.sim.stampVoltageSource(this.nodes[3], this.nodes[k], this.vs[k]);
++        if (this.params.nt >= 0.5) CircuitElm.sim.stampVoltageSource(CircuitNode.ground, this.nodes[3], this.vs[3], 0);
++    }
++    doStep(): void { for (let k = 0; k < 3; k++) CircuitElm.sim.updateVoltageSource(this.nodes[3], this.nodes[k], this.vs[k], this.phase(k)); }
++    setCurrent(v: VoltageSource, c: number): void {
++        for (let k = 0; k < 3; k++) if (v === this.vs[k]) this.icur[k] = c;
++    }
++    getCurrentIntoNode(n: number): number {
++        if (n < 3) return -this.icur[n];
++        return this.icur[0] + this.icur[1] + this.icur[2];
++    }
++    getVoltageDiff(): number { return this.nodes[0].v - this.nodes[3].v; }
++    getCurrent(): number { return this.icur[0]; }
++    pfournie(): number { let p = 0; for (let k = 0; k < 3; k++) p += (this.nodes[k].v - this.nodes[3].v) * this.icur[k]; return p; }
++    getPower(): number { return -this.pfournie(); }
++    draw(g: Graphics): void {
++        this.setBbox(this.x - 12, this.y - 96, this.x + 3 * SP + 30, this.y);
++        this.outlineColor(g);
++        g.drawRect(this.x - 12, this.y - 64, 3 * SP + 24, 44);
++        this.textColor(g);
++        this.text(g, "Réseau 3~ + N", this.x + 1.5 * SP, this.y - 52, 11, "center", true);
++        this.text(g, Math.round(this.params.vs) + " / " + this.ucomp() + " V  " + this.params.fr + " Hz", this.x + 1.5 * SP, this.y - 36, 10);
++        for (let k = 0; k < 4; k++) {
++            this.setVoltageColor(g, this.nodes[k].v);
++            g.drawLine(this.x + k * SP, this.y - 20, this.x + k * SP, this.y);
++            this.textColor(g);
++            this.text(g, k < 3 ? "L" + (k + 1) : "N", this.x + k * SP + 8, this.y - 8, 9, "left");
++            const c = this.getCurrentIntoNode(k);
++            this.curcounts[k] = this.updateDotCountImpl(-c, this.curcounts[k]);
++            this.drawDots(g, new Point(this.x + k * SP, this.y - 20), this.posts[k], this.curcounts[k]);
++        }
++        if (this.params.nt >= 0.5) {
++            this.outlineColor(g);
++            const xg = this.x + 3 * SP + 22;
++            g.drawLine(this.x + 3 * SP + 12, this.y - 26, xg, this.y - 26);
++            g.drawLine(xg, this.y - 26, xg, this.y - 14);
++            g.drawLine(xg - 7, this.y - 14, xg + 7, this.y - 14); g.drawLine(xg - 4, this.y - 10, xg + 4, this.y - 10); g.drawLine(xg - 1, this.y - 6, xg + 1, this.y - 6);
++        }
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void {
++        arr[0] = "Réseau triphasé " + Math.round(this.params.vs) + " / " + this.ucomp() + " V, " + this.params.fr + " Hz";
++        for (let k = 0; k < 3; k++) arr[1 + k] = "i(L" + (k + 1) + ") = " + fmt(this.icur[k], "A");
++        arr[4] = "P fournie (instantanée) = " + fmt(this.pfournie(), "W");
++    }
++}
++
++// ================================================================ dipôles (PV, éolienne, batterie, moteur mono)
++abstract class StiDipole extends StiBase {
++    curcount2 = 0;
++    vsNode2(): number { return 2; }
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) { super(xa, ya, xb, yb, f, st); }
++    setPoints(): void { super.setPoints(); this.calcLeads(48); }
++    drawLeads(g: Graphics): void {
++        this.setVoltageColor(g, this.nodes[0].v); CircuitElm.drawThickLine(g, this.point1, this.lead1!);
++        this.setVoltageColor(g, this.nodes[1].v); CircuitElm.drawThickLine(g, this.lead2!, this.point2);
++    }
++    drawCurrent(g: Graphics): void {
++        this.curcount = this.updateDotCountImpl(this.current, this.curcount);
++        if (!this.isCreating()) { this.drawDots(g, this.point1, this.lead1!, this.curcount); this.drawDots(g, this.lead2!, this.point2, this.curcount); }
++    }
++    center(): Point { return this.interpPoint(this.point1, this.point2, 0.5); }
++    /** rotation du repère local : x le long du dipôle */
++    local(g: Graphics, f: (ctx: CanvasRenderingContext2D) => void): void {
++        const c = this.center(); const ctx = g.context; ctx.save();
++        ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(this.dy, this.dx)); f(ctx); ctx.restore();
++    }
++    getVoltageDiff(): number { return this.nodes[0].v - this.nodes[1].v; }
++    /** texte toujours horizontal, placé en coordonnées locales (x le long du dipôle) */
++    utext(g: Graphics, s: string, lx: number, ly: number, size = 11, bold = false): void {
++        const c = this.center(), a = Math.atan2(this.dy, this.dx);
++        this.text(g, s, c.x + lx * Math.cos(a) - ly * Math.sin(a), c.y + lx * Math.sin(a) + ly * Math.cos(a), size, "center", bold);
++    }
++}
++
++// ---------- panneau photovoltaïque (modèle à une diode)
++export class PanneauPVElm extends StiDipole {
++    lastv = 0;
++    energie = 0;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { pc: 100, voc: 22, isc: 6, ns: 36, g: 1000, tc: 25, np: 1 };
++        this.setPoints();
++    }
++    getDumpType(): number { return 610; }
++    paramList(): [string, string, number?][] {
++        return [["pc", "Puissance crête (Wc), indicative", 0], ["voc", "Tension à vide Voc (V)", 0.1], ["isc", "Courant de court-circuit Isc (A)", 0.001],
++            ["ns", "Nombre de cellules en série", 1], ["g", "Éclairement propre (W/m²) si pas de curseur", 0], ["tc", "Température des cellules (°C)", -40],
++            ["np", "Nombre de panneaux en parallèle", 1]];
++    }
++    // point1 = borne +, point2 = borne −
++    nonLinear(): boolean { return true; }
++    stamp(): void { CircuitElm.sim.stampNonLinear(this.nodes[0]); CircuitElm.sim.stampNonLinear(this.nodes[1]); }
++    G(): number { return Math.max(0, eclairement(this.params.g)); }
++    T(): number { const e = ENV(); return e.T != null ? +e.T : this.params.tc; }
++    modele(): { iph: number, i0: number, vt: number } {
++        const T = this.T(), np = Math.max(1, this.params.np);
++        const vt = this.params.ns * 1.3 * 0.025852 * (T + 273.15) / 298.15;
++        const voc = this.params.voc - 0.0023 * this.params.ns * (T - 25);
++        const isc = this.params.isc * np;
++        const iph = isc * this.G() / 1000 * (1 + 0.0005 * (T - 25));
++        const i0 = isc / (Math.exp(voc / vt) - 1);
++        return { iph, i0, vt };
++    }
++    vco(m: { iph: number, i0: number, vt: number }): number { return m.vt * Math.log(m.iph / m.i0 + 1); }
++    static readonly GB = 0.002;   // diode anti-retour : au-delà de Voc le panneau n'absorbe presque rien
++    courant(v: number): number {
++        const m = this.modele(), vc = this.vco(m);
++        if (v > vc) return -PanneauPVElm.GB * (v - vc);
++        return m.iph - m.i0 * (Math.exp(v / m.vt) - 1);
++    }
++    doStep(): void {
++        const m = this.modele();
++        let v = this.nodes[0].v - this.nodes[1].v;
++        // limitation du pas de Newton
++        const vmax = m.vt * Math.log(Math.max(m.iph, 1e-3) * 50 / m.i0 + 1);
++        if (v > vmax) v = vmax;
++        if (v - this.lastv > 2 * m.vt) v = this.lastv + 2 * m.vt;
++        if (Math.abs(v - this.lastv) > 0.001) CircuitElm.sim.converged = false;
++        this.lastv = v;
++        const vc = this.vco(m);
++        let i: number, gd: number;
++        if (v > vc) { i = -PanneauPVElm.GB * (v - vc); gd = PanneauPVElm.GB; }
++        else {
++            const ex = Math.exp(v / m.vt);
++            i = m.iph - m.i0 * (ex - 1);              // courant sortant par la borne +
++            gd = m.i0 * ex / m.vt;                     // -dI/dV
++        }
++        const geq = gd + 1e-6;
++        // i(V) ≈ i + (-gd)(V - v) : source de courant (− vers +) + conductance gd
++        CircuitElm.sim.stampConductance(this.nodes[0], this.nodes[1], geq);
++        const ieq = i + gd * v;
++        CircuitElm.sim.stampCurrentSource(this.nodes[1], this.nodes[0], ieq);
++    }
++    calculateCurrent(): void { const v = this.nodes[0].v - this.nodes[1].v; this.current = -this.courant(v); }
++    stepFinished(): void { const p = this.puissance(); this.energie += p * CircuitElm.sim.timeStep * ACCEL() / 3600; }
++    reset(): void { super.reset(); this.lastv = 0; this.energie = 0; }
++    puissance(): number { return (this.nodes[0].v - this.nodes[1].v) * -this.current; }
++    getPower(): number { return -this.puissance(); }
++    measures(): any { return { P: this.puissance(), U: this.nodes[0].v - this.nodes[1].v, I: -this.current, G: this.G(), E: this.energie }; }
++    draw(g: Graphics): void {
++        this.setBbox(this.point1, this.point2, 30);
++        this.drawLeads(g);
++        this.local(g, ctx => {
++            this.outlineColor(g);
++            g.drawRect(-24, -24, 48, 48);
++            g.drawLine(-24, 24, 24, -24);
++            // flèches de lumière
++            const gc = Math.min(1, this.G() / 1000);
++            g.setColor(new Color(Math.round(150 + 100 * gc), Math.round(130 + 90 * gc), 30));
++            for (const o of [-8, 4]) { g.drawLine(-34 + o, -40, -22 + o, -28); g.drawLine(-22 + o, -28, -27 + o, -29); g.drawLine(-22 + o, -28, -23 + o, -33); }
++        });
++        this.textColor(g);
++        this.utext(g, "+", -14, 12, 12, true);
++        this.drawCurrent(g);
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void {
++        const m = this.measures();
++        arr[0] = "Panneau photovoltaïque (" + (this.params.np > 1 ? Math.round(this.params.np) + " × " : "") + Math.round(this.params.pc) + " Wc)";
++        arr[1] = "G = " + Math.round(m.G) + " W/m², θ = " + Math.round(this.T()) + " °C";
++        arr[2] = "U = " + fmt(m.U, "V"); arr[3] = "I = " + fmt(m.I, "A"); arr[4] = "P = " + fmt(m.P, "W");
++        arr[5] = "Énergie produite = " + fmt(this.energie, "Wh");
++    }
++}
++
++// ---------- éolienne (génératrice + redresseur, sortie continue)
++export class EolienneElm extends StiDipole {
++    angle = 0;
++    energie = 0;
++    vs: VoltageSource;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { pn: 400, vn: 12, vd: 3, vx: 25, e0: 30, v: 8 };
++        this.setPoints();
++    }
++    getDumpType(): number { return 611; }
++    paramList(): [string, string, number?][] {
++        return [["pn", "Puissance nominale Pn (W)", 0], ["vn", "Vitesse nominale du vent (m/s)", 0.1], ["vd", "Vitesse de démarrage (m/s)", 0],
++            ["vx", "Vitesse d'arrêt (mise en sécurité) (m/s)", 0.1], ["e0", "Tension à vide à la vitesse nominale (V)", 0.1], ["v", "Vent propre (m/s) si pas de curseur", 0]];
++    }
++    vent(): number { const e = ENV(); return Math.max(0, e.vent != null ? +e.vent : this.params.v); }
++    pdispo(): number {
++        const v = this.vent(), p = this.params;
++        if (v < p.vd || v >= p.vx) return 0;
++        if (v >= p.vn) return p.pn;
++        return p.pn * (v ** 3 - p.vd ** 3) / (p.vn ** 3 - p.vd ** 3);
++    }
++    E(): number { const v = this.vent(); return v >= this.params.vx ? 0 : this.params.e0 * Math.min(v, this.params.vn * 1.3) / this.params.vn; }
++    R(): number { const E = this.E(), P = this.pdispo(); return P > 0.01 ? E * E / (4 * P) : 1e6; }
++    getInternalNodeCount(): number { return 1; }
++    getVoltageSourceCount(): number { return 1; }
++    setVoltageSource(n: number, v: VoltageSource): void { this.vs = v; v.setNodes(this.nodes[1], this.nodes[this.vsNode2()]); }
++    nonLinear(): boolean { return true; }
++    stamp(): void {
++        CircuitElm.sim.stampVoltageSource(this.nodes[1], this.nodes[2], this.vs);
++        CircuitElm.sim.stampNonLinear(this.nodes[2]); CircuitElm.sim.stampNonLinear(this.nodes[0]);
++    }
++    rev = false;
++    Reff(): number { return this.rev ? 1e6 : this.R(); }
++    doStep(): void {
++        // diode du redresseur : pas de courant entrant par la borne +
++        const rev = this.nodes[0].v > this.nodes[2].v + 1e-4;
++        if (rev !== this.rev) { this.rev = rev; CircuitElm.sim.converged = false; }
++        CircuitElm.sim.updateVoltageSource(this.nodes[1], this.nodes[2], this.vs, this.E());
++        CircuitElm.sim.stampResistor(this.nodes[2], this.nodes[0], this.Reff());
++    }
++    calculateCurrent(): void { this.current = (this.nodes[0].v - this.nodes[2].v) / this.Reff(); }
++    setCurrent(v: VoltageSource, c: number): void { }
++    stepFinished(): void {
++        this.energie += this.puissance() * CircuitElm.sim.timeStep * ACCEL() / 3600;
++        this.angle += CircuitElm.sim.timeStep * this.vent() * 0.6 * Math.min(ACCEL(), 50);
++    }
++    reset(): void { super.reset(); this.energie = 0; }
++    puissance(): number { return (this.nodes[0].v - this.nodes[1].v) * -this.current; }
++    getPower(): number { return -this.puissance(); }
++    measures(): any { return { P: this.puissance(), U: this.nodes[0].v - this.nodes[1].v, I: -this.current, vent: this.vent(), Pdispo: this.pdispo(), E: this.energie }; }
++    draw(g: Graphics): void {
++        this.setBbox(this.point1, this.point2, 34);
++        this.drawLeads(g);
++        this.local(g, ctx => {
++            this.outlineColor(g);
++            g.drawRect(-24, -12, 48, 36);
++            g.drawLine(-24, 24, 24, -12);
++            // mât et rotor
++            g.drawLine(0, -12, 0, -40);
++            const a = this.angle;
++            for (let k = 0; k < 3; k++) { const b = a + k * 2 * Math.PI / 3; g.drawLine(0, -40, 18 * Math.cos(b), -40 + 18 * Math.sin(b)); }
++        });
++        this.textColor(g);
++        this.utext(g, "G", -11, 2, 12, true); this.utext(g, "=", 12, 14, 12, true); this.utext(g, "+", -30, -8, 11, true);
++        this.drawCurrent(g);
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void {
++        const m = this.measures();
++        arr[0] = "Éolienne " + Math.round(this.params.pn) + " W (sortie continue)";
++        arr[1] = "vent = " + m.vent.toFixed(1).replace(".", ",") + " m/s, P disponible = " + fmt(m.Pdispo, "W");
++        arr[2] = "U = " + fmt(m.U, "V"); arr[3] = "I = " + fmt(m.I, "A"); arr[4] = "P fournie = " + fmt(m.P, "W");
++        arr[5] = "Énergie produite = " + fmt(this.energie, "Wh");
++    }
++}
++
++// ---------- batterie avec état de charge
++export class BatterieStiElm extends StiDipole {
++    soc = 0.5;
++    energieCharge = 0;
++    energieDecharge = 0;
++    vs: VoltageSource;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { un: 12, cap: 100, s0: 50, ri: 0.02 };
++        this.soc = 0.5;
++        this.setPoints();
++    }
++    getDumpType(): number { return 612; }
++    paramList(): [string, string, number?][] { return [["un", "Tension nominale (V)", 1], ["cap", "Capacité (Ah)", 0.001], ["s0", "Charge initiale (%)", 0], ["ri", "Résistance interne (Ω)", 0.0001]]; }
++    paramsChanged(): void { this.soc = Math.max(0, Math.min(1, this.params.s0 / 100)); }
++    reset(): void { super.reset(); this.paramsChanged(); this.energieCharge = this.energieDecharge = 0; }
++    Voc(): number {
++        const u = this.params.un, s = this.soc;
++        let v = u * (0.98 + 0.09 * s);
++        if (s > 0.9) v += u * 0.15 * (s - 0.9) / 0.1;      // fin de charge : la tension monte
++        if (s < 0.1) v -= u * 0.12 * (0.1 - s) / 0.1;      // batterie vide : la tension chute
++        return v;
++    }
++    getInternalNodeCount(): number { return 1; }
++    getVoltageSourceCount(): number { return 1; }
++    setVoltageSource(n: number, v: VoltageSource): void { this.vs = v; v.setNodes(this.nodes[1], this.nodes[this.vsNode2()]); }
++    // point1 = + ; nœud interne 2
++    stamp(): void {
++        CircuitElm.sim.stampVoltageSource(this.nodes[1], this.nodes[2], this.vs);
++        CircuitElm.sim.stampResistor(this.nodes[2], this.nodes[0], this.params.ri);
++    }
++    doStep(): void { CircuitElm.sim.updateVoltageSource(this.nodes[1], this.nodes[2], this.vs, this.Voc()); }
++    setCurrent(v: VoltageSource, c: number): void { }
++    calculateCurrent(): void { this.current = (this.nodes[0].v - this.nodes[2].v) / this.params.ri; } // > 0 : charge
++    stepFinished(): void {
++        const dt = CircuitElm.sim.timeStep * ACCEL();
++        const i = this.current;
++        this.soc += i * dt / (this.params.cap * 3600) * (i > 0 ? 0.9 : 1);
++        this.soc = Math.max(0, Math.min(1, this.soc));
++        const p = (this.nodes[0].v - this.nodes[1].v) * i * dt / 3600;
++        if (p > 0) this.energieCharge += p; else this.energieDecharge -= p;
++    }
++    measures(): any { return { SOC: this.soc * 100, U: this.nodes[0].v - this.nodes[1].v, I: this.current, Ech: this.energieCharge, Edech: this.energieDecharge }; }
++    draw(g: Graphics): void {
++        this.setBbox(this.point1, this.point2, 26);
++        this.drawLeads(g);
++        this.local(g, ctx => {
++            this.outlineColor(g);
++            for (const o of [-14, 6]) { g.setLineWidth(2); g.drawLine(o, -16, o, 16); g.drawLine(o + 8, -8, o + 8, 8); g.setLineWidth(1); }
++            g.drawLine(-24, 0, -14, 0); g.drawLine(14, 0, 24, 0); g.drawLine(-6, 0, 6, 0);
++            // jauge
++            const w = 40, s = this.soc;
++            g.drawRect(-20, 20, w, 6);
++            g.setColor(s > 0.5 ? new Color(60, 190, 80) : s > 0.2 ? new Color(240, 170, 0) : new Color(230, 60, 60));
++            g.fillRect(-19, 21, Math.round((w - 2) * s), 4);
++        });
++        this.textColor(g); this.utext(g, "+", -22, -12, 12, true);
++        this.drawCurrent(g);
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void {
++        const m = this.measures();
++        arr[0] = "Batterie " + this.params.un + " V " + this.params.cap + " Ah";
++        arr[1] = "charge = " + m.SOC.toFixed(1).replace(".", ",") + " %";
++        arr[2] = "U = " + fmt(m.U, "V"); arr[3] = "I = " + fmt(m.I, "A") + (m.I > 0.001 ? " (charge)" : m.I < -0.001 ? " (décharge)" : "");
++        arr[4] = "Énergie reçue = " + fmt(this.energieCharge, "Wh"); arr[5] = "Énergie fournie = " + fmt(this.energieDecharge, "Wh");
++    }
++}
++
++// ---------- moteur asynchrone monophasé à condensateur permanent
++export class MoteurMonoElm extends StiDipole {
++    w = 0;          // vitesse (rad/s)
++    il = 0;         // courant dans l'inductance équivalente
++    i2 = 0;         // carré filtré du courant
++    Req = 1; Leq = 0.01; Rpar = 0;
++    curSrc = 0;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { rs: 4, xs: 6, xm: 120, r2: 4.5, x2: 6, p: 2, j: 0.01, tr: 4, fr: 50 };
++        this.setPoints();
++    }
++    getDumpType(): number { return 613; }
++    paramList(): [string, string, number?][] {
++        return [["rs", "Résistance du stator Rs (Ω)", 0.001], ["xs", "Réactance de fuite stator Xs (Ω)", 0.001], ["xm", "Réactance magnétisante Xm (Ω)", 0.01],
++            ["r2", "Résistance du rotor R2 (Ω)", 0.001], ["x2", "Réactance de fuite rotor X2 (Ω)", 0.001], ["p", "Nombre de paires de pôles", 1],
++            ["j", "Moment d'inertie (kg·m²)", 1e-6], ["tr", "Couple résistant nominal (N·m)", 0], ["fr", "Fréquence du réseau (Hz)", 1]];
++    }
++    getInternalNodeCount(): number { return 1; }
++    ws(): number { return 2 * Math.PI * this.params.fr / Math.max(1, this.params.p); }
++    glissement(): number { return Math.max(0.005, Math.min(1, 1 - this.w / this.ws())); }
++    calcZ(): void {
++        const p = this.params, g = this.glissement();
++        // jXm // (R2/g + jX2)
++        const a = p.r2 / g, b = p.x2, xm = p.xm;
++        const den = a * a + (b + xm) * (b + xm);
++        const re = (xm * xm * a) / den;
++        const im = (xm * (a * a + b * (b + xm))) / den;
++        this.Rpar = re;
++        this.Req = p.rs + re;
++        this.Leq = (p.xs + im) / (2 * Math.PI * p.fr);
++    }
++    nonLinear(): boolean { return true; }
++    stamp(): void { for (const n of [0, 1, 2]) CircuitElm.sim.stampNonLinear(this.nodes[n]); }
++    startIteration(): void {
++        this.calcZ();
++        const dt = CircuitElm.sim.timeStep;
++        this.curSrc = this.il;
++        // couple électromagnétique (moyen) et charge proportionnelle au carré de la vitesse
++        const tem = this.i2 * this.Rpar / this.ws();
++        const r = this.w / this.ws();
++        const tch = this.params.tr * r * r + 0.02 * this.params.tr;
++        this.w += dt * (tem - tch) / this.params.j;
++        if (this.w < 0) this.w = 0;
++    }
++    doStep(): void {
++        const dt = CircuitElm.sim.timeStep;
++        CircuitElm.sim.stampResistor(this.nodes[0], this.nodes[2], this.Req);
++        const geq = dt / this.Leq;
++        CircuitElm.sim.stampConductance(this.nodes[2], this.nodes[1], geq);
++        CircuitElm.sim.stampCurrentSource(this.nodes[2], this.nodes[1], this.curSrc);
++    }
++    calculateCurrent(): void {
++        const dt = CircuitElm.sim.timeStep;
++        this.il = this.curSrc + (this.nodes[2].v - this.nodes[1].v) * dt / this.Leq;
++        this.current = this.il;
++    }
++    stepFinished(): void {
++        const dt = CircuitElm.sim.timeStep;
++        this.i2 += (this.il * this.il - this.i2) * Math.min(1, dt * this.params.fr);
++    }
++    reset(): void { super.reset(); this.w = 0; this.il = 0; this.i2 = 0; this.curSrc = 0; }
++    vitesse(): number { return this.w * 60 / (2 * Math.PI); }
++    measures(): any { return { n: this.vitesse(), g: this.glissement() * 100, I: Math.sqrt(this.i2), T: this.i2 * this.Rpar / this.ws() }; }
++    draw(g: Graphics): void {
++        this.setBbox(this.point1, this.point2, 26);
++        this.drawLeads(g);
++        this.local(g, ctx => {
++            this.outlineColor(g);
++            ctx.beginPath(); ctx.arc(0, 0, 24, 0, 2 * Math.PI); ctx.stroke();
++        });
++        const c = this.center();
++        this.textColor(g);
++        this.text(g, "M", c.x, c.y - 6, 14, "center", true);
++        this.text(g, "1~", c.x, c.y + 10, 11);
++        this.drawCurrent(g);
++        this.drawPosts(g);
++    }
++    getInfo(arr: string[]): void {
++        const m = this.measures();
++        arr[0] = "Moteur asynchrone monophasé";
++        arr[1] = "vitesse = " + Math.round(m.n) + " tr/min";
++        arr[2] = "glissement = " + m.g.toFixed(1).replace(".", ",") + " %";
++        arr[3] = "I eff. ≈ " + fmt(m.I, "A");
++        arr[4] = "couple ≈ " + fmt(m.T, "N·m");
++    }
++}
++
++// ================================================================ convertisseurs (régulateur MPPT, onduleur)
++abstract class StiConvElm extends StiBase {
++    posts: Point[] = [];
++    curcounts = [0, 0];
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) { super(xa, ya, xb, yb, f, st); }
++    // 0 = entrée +, 1 = entrée −, 2 = sortie + (ou L), 3 = sortie − (ou N)
++    setPoints(): void {
++        super.setPoints();
++        this.posts = [new Point(this.x, this.y), new Point(this.x, this.y + 64), new Point(this.x + 128, this.y), new Point(this.x + 128, this.y + 64)];
++        this.allocNodes();
++    }
++    getPostCount(): number { return 4; }
++    getPost(n: number): Point { return this.posts[n]; }
++    getConnection(n1: number, n2: number): boolean { return Math.trunc(n1 / 2) === Math.trunc(n2 / 2); }
++    drawBox(g: Graphics, inS: string, outS: string, title: string, iin: number, iout: number): void {
++        this.setBbox(this.x, this.y - 8, this.x + 128, this.y + 72);
++        const x0 = this.x + 32, y0 = this.y - 8;
++        for (let k = 0; k < 4; k++) {
++            this.setVoltageColor(g, this.nodes[k].v);
++            const p = this.posts[k];
++            g.drawLine(p.x, p.y, k < 2 ? x0 : x0 + 64, p.y);
++        }
++        this.curcounts[0] = this.updateDotCountImpl(iin, this.curcounts[0]);
++        this.curcounts[1] = this.updateDotCountImpl(iout, this.curcounts[1]);
++        this.drawDots(g, this.posts[0], new Point(x0, this.y), this.curcounts[0]);
++        this.drawDots(g, new Point(x0, this.y + 64), this.posts[1], this.curcounts[0]);
++        this.drawDots(g, new Point(x0 + 64, this.y), this.posts[2], this.curcounts[1]);
++        this.drawDots(g, this.posts[3], new Point(x0 + 64, this.y + 64), this.curcounts[1]);
++        this.outlineColor(g);
++        g.drawRect(x0, y0, 64, 80);
++        g.drawLine(x0, y0 + 80, x0 + 64, y0);
++        this.textColor(g);
++        this.text(g, inS, x0 + 16, y0 + 18, 14, "center", true);
++        this.text(g, outS, x0 + 48, y0 + 62, 14, "center", true);
++        this.text(g, title, x0 + 32, y0 - 8, 10, "center", true);
++        this.text(g, "+", this.x + 8, this.y - 8, 10);
++        this.drawPosts(g);
++    }
++}
++
++/** suivi du point de puissance maximale par perturbation et observation */
++class MPPT {
++    vref = 0; dir = -1; lastP = -1; tAcc = 0; step = 0.1;
++    reset(v: number): void { this.vref = v; this.dir = -1; this.lastP = -1; this.tAcc = 0; }
++    update(dt: number, vin: number, iin: number, limite: boolean, vmax: number): void {
++        this.tAcc += dt;
++        if (this.tAcc < 2e-3) return;
++        this.tAcc = 0;
++        const p = vin * iin;
++        if (limite) this.dir = 1;                         // trop de puissance : on remonte vers Voc
++        else if (p < this.lastP) this.dir = -this.dir;
++        this.lastP = p;
++        this.vref = this.vref + this.dir * this.step;
++        if (this.vref <= 0.5) { this.vref = 0.5; this.dir = 1; }          // en butée basse : repartir vers le haut
++        if (this.vref >= vmax) { this.vref = vmax; this.dir = -1; }
++    }
++}
++
++// ---------- régulateur de charge MPPT
++export class RegulateurMPPTElm extends StiConvElm {
++    vs: VoltageSource;
++    iin = 0; iout = 0; mode = "MPPT";
++    mppt = new MPPT();
++    energie = 0;
++    inited = false;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { un: 12, eta: 0.95, imax: 20, vmx: 50 };
++        this.setPoints();
++    }
++    getDumpType(): number { return 614; }
++    vsNode2(): number { return 0; }
++    paramList(): [string, string, number?][] { return [["un", "Tension de la batterie (V)", 1], ["eta", "Rendement", 0.01], ["imax", "Courant de charge maximal (A)", 0.01], ["vmx", "Tension d'entrée maximale (V)", 1]]; }
++    vabs(): number { return this.params.un * 14.4 / 12; }
++    getVoltageSourceCount(): number { return 1; }
++    setVoltageSource(n: number, v: VoltageSource): void { this.vs = v; v.setNodes(this.nodes[1], this.nodes[this.vsNode2()]); }
++    nonLinear(): boolean { return true; }
++    stamp(): void {
++        CircuitElm.sim.stampVoltageSource(this.nodes[1], this.nodes[0], this.vs);
++        CircuitElm.sim.stampNonLinear(this.nodes[2]); CircuitElm.sim.stampNonLinear(this.nodes[3]);
++        CircuitElm.sim.stampResistor(this.nodes[2], this.nodes[3], 1e7);
++    }
++    setCurrent(v: VoltageSource, c: number): void { this.iin = -c; }
++    reset(): void { super.reset(); this.inited = false; this.iin = this.iout = 0; this.energie = 0; }
++    startIteration(): void {
++        const vin = this.nodes[0].v - this.nodes[1].v;
++        if (!this.inited) { this.mppt.reset(this.params.vmx * 0.4); this.inited = true; }
++        const vbat = this.nodes[2].v - this.nodes[3].v;
++        const pin = Math.max(0, vin * this.iin);
++        let iout = vbat > 1 ? this.params.eta * pin / vbat : 0;
++        // limitation : courant max, puis tension d'absorption
++        const ilim = Math.min(this.params.imax, Math.max(0, (this.vabs() - vbat) * 20));
++        const limite = iout > ilim * 1.02;
++        this.mode = vbat < 1 ? "pas de batterie" : (ilim < this.params.imax ? (limite ? "absorption / floating" : "MPPT") : (limite ? "courant maximal" : "MPPT"));
++        if (iout > ilim) iout = ilim;
++        this.iout = iout;
++        this.mppt.update(CircuitElm.sim.timeStep, vin, this.iin, limite || vbat < 1, this.params.vmx);
++    }
++    doStep(): void {
++        CircuitElm.sim.updateVoltageSource(this.nodes[1], this.nodes[0], this.vs, this.mppt.vref);
++        CircuitElm.sim.stampCurrentSource(this.nodes[3], this.nodes[2], this.iout);
++    }
++    stepFinished(): void { this.energie += (this.nodes[2].v - this.nodes[3].v) * this.iout * CircuitElm.sim.timeStep * ACCEL() / 3600; }
++    getCurrentIntoNode(n: number): number { return [-this.iin, this.iin, this.iout, -this.iout][n]; }
++    measures(): any {
++        const vin = this.nodes[0].v - this.nodes[1].v, vout = this.nodes[2].v - this.nodes[3].v;
++        return { Uin: vin, Iin: this.iin, Pin: vin * this.iin, Uout: vout, Iout: this.iout, Pout: vout * this.iout, E: this.energie };
++    }
++    getPower(): number { const m = this.measures(); return m.Pin - m.Pout; }
++    draw(g: Graphics): void { this.drawBox(g, "=", "=", "Régulateur MPPT", this.iin, this.iout); }
++    getInfo(arr: string[]): void {
++        const m = this.measures();
++        arr[0] = "Régulateur de charge MPPT (" + this.params.un + " V)";
++        arr[1] = "mode : " + this.mode;
++        arr[2] = "entrée : " + fmt(m.Uin, "V") + ", " + fmt(m.Iin, "A") + ", " + fmt(m.Pin, "W");
++        arr[3] = "sortie : " + fmt(m.Uout, "V") + ", " + fmt(m.Iout, "A") + ", " + fmt(m.Pout, "W");
++        arr[4] = "Énergie fournie à la batterie = " + fmt(this.energie, "Wh");
++    }
++}
++
++// ---------- onduleur (autonome ou injection réseau)
++export class OnduleurElm extends StiConvElm {
++    vsIn: VoltageSource; vsOut: VoltageSource;
++    iin = 0; iout = 0;
++    pac = 0;          // puissance AC moyenne
++    vrms2 = 230 * 230;
++    kinj = 0;
++    vprev = 0;
++    mppt = new MPPT();
++    inited = false;
++    coupe = false;
++    energie = 0;
++    constructor(xa: number, ya: number, xb?: number, yb?: number, f?: number, st?: StringTokenizer) {
++        super(xa, ya, xb, yb, f, st);
++        this.params = { mode: 0, uac: 230, fr: 50, eta: 0.92, udc: 12, pmax: 1000 };
++        this.setPoints();
++    }
++    getDumpType(): number { return 615; }
++    paramList(): [string, string, number?][] {
++        return [["mode", "Mode : 0 = autonome (site isolé), 1 = injection réseau", 0], ["uac", "Tension de sortie (V eff.)", 1], ["fr", "Fréquence (Hz)", 1],
++            ["eta", "Rendement", 0.01], ["udc", "Tension continue nominale (V)", 1], ["pmax", "Puissance maximale (W)", 1]];
++    }
++    inj(): boolean { return !!this.params && this.params.mode >= 0.5; }
++    getVoltageSourceCount(): number { return 1; }
++    setVoltageSource(n: number, v: VoltageSource): void { if (this.inj()) { this.vsIn = v; v.setNodes(this.nodes[1], this.nodes[0]); } else { this.vsOut = v; v.setNodes(this.nodes[3], this.nodes[2]); } }
++    nonLinear(): boolean { return true; }
++    stamp(): void {
++        for (const k of [0, 1, 2, 3]) CircuitElm.sim.stampNonLinear(this.nodes[k]);
++        if (this.inj()) {
++            CircuitElm.sim.stampVoltageSource(this.nodes[1], this.nodes[0], this.vsIn);
++            CircuitElm.sim.stampResistor(this.nodes[2], this.nodes[3], 1e7);
++        } else {
++            CircuitElm.sim.stampVoltageSource(this.nodes[3], this.nodes[2], this.vsOut);
++            CircuitElm.sim.stampResistor(this.nodes[0], this.nodes[1], 1e7);
++        }
++    }
++    setCurrent(v: VoltageSource, c: number): void { if (this.inj()) this.iin = -c; else this.iout = c; }
++    reset(): void { super.reset(); this.inited = false; this.pac = 0; this.kinj = 0; this.energie = 0; this.coupe = false; this.vrms2 = this.params.uac ** 2; }
++    startIteration(): void {
++        const dt = CircuitElm.sim.timeStep, a = Math.min(1, dt * this.params.fr / 2);
++        const vin = this.nodes[0].v - this.nodes[1].v;
++        const vac = this.nodes[2].v - this.nodes[3].v;
++        if (this.inj()) {
++            if (!this.inited) { this.mppt.reset(Math.max(1, this.params.udc)); this.inited = true; }
++            this.vrms2 += (vac * vac - this.vrms2) * a;
++            const pdc = Math.max(0, vin * this.iin);
++            const pac = Math.min(this.params.pmax, this.params.eta * pdc);
++            const k = pac / (this.params.uac * this.params.uac);
++            this.kinj += (k - this.kinj) * Math.min(1, a * 4);
++            this.coupe = this.vrms2 < 100 * 100;            // pas de réseau : découplage
++            if (this.coupe) this.kinj = 0;
++            this.iout = this.kinj * vac;
++            this.mppt.update(dt, vin, this.iin, this.params.eta * pdc > this.params.pmax * 1.02 || this.coupe, this.params.udc * 4);
++        } else {
++            this.pac += (vac * this.iout - this.pac) * a;
++            this.coupe = vin < this.params.udc * 0.875;      // coupure batterie faible
++            this.iin = vin > 1 && !this.coupe ? (Math.max(0, this.pac) / this.params.eta + 0.005 * this.params.pmax) / vin : 0;
++        }
++    }
++    doStep(): void {
++        if (this.inj()) {
++            CircuitElm.sim.updateVoltageSource(this.nodes[1], this.nodes[0], this.vsIn, this.mppt.vref);
++            CircuitElm.sim.stampCurrentSource(this.nodes[3], this.nodes[2], this.iout);
++        } else {
++            const v = this.coupe ? 0 : this.params.uac * SQ2 * Math.sin(2 * Math.PI * this.params.fr * CircuitElm.sim.t);
++            CircuitElm.sim.updateVoltageSource(this.nodes[3], this.nodes[2], this.vsOut, v);
++            CircuitElm.sim.stampCurrentSource(this.nodes[0], this.nodes[1], this.iin);
++        }
++    }
++    stepFinished(): void {
++        const vac = this.nodes[2].v - this.nodes[3].v;
++        this.energie += vac * this.iout * CircuitElm.sim.timeStep * ACCEL() / 3600;
++    }
++    getCurrentIntoNode(n: number): number { return [-this.iin, this.iin, this.iout, -this.iout][n]; }
++    measures(): any {
++        const vin = this.nodes[0].v - this.nodes[1].v;
++        const pac = this.inj() ? this.kinj * this.params.uac * this.params.uac : this.pac;
++        return { Udc: vin, Idc: this.iin, Pdc: vin * this.iin, Pac: pac, Uac: Math.sqrt(this.vrms2), E: this.energie };
++    }
++    draw(g: Graphics): void {
++        this.drawBox(g, "=", "~", this.inj() ? "Onduleur réseau" : "Onduleur", this.iin, this.iout);
++        if (this.coupe && !this.inj()) { g.setColor(new Color(230, 60, 60)); this.text(g, "coupure : batterie faible", this.x + 64, this.y + 84, 9, "center", true); }
++    }
++    getInfo(arr: string[]): void {
++        const m = this.measures();
++        arr[0] = this.inj() ? "Onduleur d'injection réseau (MPPT)" : "Onduleur autonome " + this.params.uac + " V " + this.params.fr + " Hz";
++        arr[1] = "entrée continue : " + fmt(m.Udc, "V") + ", " + fmt(m.Idc, "A") + ", " + fmt(m.Pdc, "W");
++        arr[2] = "sortie alternative : P = " + fmt(m.Pac, "W");
++        arr[3] = "rendement = " + (m.Pdc > 1 ? Math.round(100 * m.Pac / m.Pdc) + " %" : "—");
++        arr[4] = (this.inj() ? "Énergie injectée = " : "Énergie fournie = ") + fmt(this.energie, "Wh");
++        if (this.coupe) arr[5] = this.inj() ? "réseau absent : injection arrêtée" : "coupure : batterie trop faible";
++    }
++}
+diff --git a/ts/SweepElm.ts b/ts/SweepElm.ts
+index 6b922b8a..8f13b5be 100644
+--- a/ts/SweepElm.ts
++++ b/ts/SweepElm.ts
+@@ -30,6 +30,7 @@ import { CircuitXMLDeserializer } from "./CircuitXMLDeserializer";
+ import { parseFloatStrict } from "./NumberParse";
+ 
+ export class SweepElm extends CircuitElm {
++    ovr: number | null = null;
+     maxV: number;
+     maxF: number;
+     minF: number;
+@@ -194,7 +195,7 @@ export class SweepElm extends CircuitElm {
+     }
+ 
+     doStep(): void {
+-        CircuitElm.sim.updateVoltageSource(CircuitNode.ground, this.nodes[0], this.voltSource, this.v);
++        CircuitElm.sim.updateVoltageSource(CircuitNode.ground, this.nodes[0], this.voltSource, this.ovr == null ? this.v : this.ovr);
+     }
+ 
+     getVoltageDiff(): number { return this.nodes[0].v; }
+diff --git a/ts/ThreePhaseMotorElm.ts b/ts/ThreePhaseMotorElm.ts
+index 96bcc934..6538d035 100644
+--- a/ts/ThreePhaseMotorElm.ts
++++ b/ts/ThreePhaseMotorElm.ts
+@@ -45,6 +45,7 @@ export class ThreePhaseMotorElm extends CircuitElm {
+     nodeCurrents: number[];
+     voltSources: VoltageSource[];
+     J: number;
++    Tr: number = 0;
+     posts: Point[];
+     leads: Point[];
+     curcounts: number[];
+@@ -70,8 +71,9 @@ export class ThreePhaseMotorElm extends CircuitElm {
+             this.b  = parseFloatStrict(st.nextToken());
+             try { this.J = parseFloatStrict(st.nextToken()); } catch (e) { this.J = 1; }
+         } else {
+-            this.Rs = 0.435; this.Rr = 0.816; this.Ls = 0.0294; this.Lr = 0.0297; this.Lm = 0.0287;
+-            this.J = 1; this.b = 0.05;
++            // STI2D : moteur 1,5 kW, 230/400 V, 4 pôles (≈ 1460 tr/min au couple nominal de 10 N·m)
++            this.Rs = 3.5; this.Rr = 2.4; this.Ls = 0.6; this.Lr = 0.6; this.Lm = 0.585;
++            this.J = 0.02; this.b = 0.0005; this.Tr = 10;
+         }
+         this.voltSources = new Array(2);
+         this.curcounts = [0, 0, 0];
+@@ -91,6 +93,7 @@ export class ThreePhaseMotorElm extends CircuitElm {
+         CircuitXMLSerializer.dumpAttr(elem, "lm", this.Lm);
+         CircuitXMLSerializer.dumpAttr(elem, "b", this.b);
+         CircuitXMLSerializer.dumpAttr(elem, "j", this.J);
++        CircuitXMLSerializer.dumpAttr(elem, "tr", this.Tr);
+     }
+ 
+     undumpXml(xml: CircuitXMLDeserializer): void {
+@@ -102,6 +105,7 @@ export class ThreePhaseMotorElm extends CircuitElm {
+         this.Lm = xml.parseDoubleAttr("lm", this.Lm);
+         this.b  = xml.parseDoubleAttr("b", this.b);
+         this.J  = xml.parseDoubleAttr("j", this.J);
++        this.Tr = xml.parseDoubleAttr("tr", this.Tr);
+     }
+ 
+     getAngle(): number { return this.angle; }
+@@ -128,7 +132,7 @@ export class ThreePhaseMotorElm extends CircuitElm {
+ 
+     reset(): void {
+         super.reset();
+-        this.filteredSpeed = this.speed = 0;
++        this.filteredSpeed = this.speed = 0; this.irms2 = 0; this.filteredTorque = 0;
+         this.coilCurSourceValues = new Array(this.coilCount).fill(0);
+         this.coilCurrents = new Array(this.coilCount).fill(0);
+     }
+@@ -191,6 +195,9 @@ export class ThreePhaseMotorElm extends CircuitElm {
+     }
+ 
+     vs1value: number = 0;
++    torque: number = 0;
++    irms2: number = 0;
++    filteredTorque: number = 0;
+     vs2value: number = 0;
+ 
+     startIteration(): void {
+@@ -199,7 +206,10 @@ export class ThreePhaseMotorElm extends CircuitElm {
+         const torque = this.Zp * Math.sqrt(3)/2 * this.Lm *
+             ((this.coilCurrents[1] - this.coilCurrents[2]) * this.coilCurrents[3] -
+              Math.sqrt(3) * this.coilCurrents[0] * this.coilCurrents[4]);
+-        this.speed += CircuitElm.sim.timeStep * (torque - this.b * this.speed) / this.J;
++        this.torque = torque;
++        this.irms2 += (this.coilCurrents[0] * this.coilCurrents[0] - this.irms2) * Math.min(1, CircuitElm.sim.timeStep / 0.04);
++        const ws = 2 * Math.PI * 50 / this.Zp, r = this.speed / ws;
++        this.speed += CircuitElm.sim.timeStep * (torque - this.b * this.speed - this.Tr * r * Math.abs(r)) / this.J;
+         this.angle = this.angle + this.speed * CircuitElm.sim.timeStep;
+         this.vs1value = -this.Zp*this.speed*(this.Lm*Math.sqrt(3)/2 * (this.coilCurrents[1]-this.coilCurrents[2]) + 1.5*this.Lr*this.coilCurrents[4]);
+         this.vs2value = this.Zp*this.speed*(1.5*this.Lm*this.coilCurrents[0] + 1.5*this.Lr*this.coilCurrents[3]);
+@@ -238,6 +248,7 @@ export class ThreePhaseMotorElm extends CircuitElm {
+     readonly cr = 37;
+ 
+     draw(g: Graphics): void {
++        if (CircuitElm.nfSymbols) { this.drawNF(g); return; }
+         this.setBbox(this.point1, this.point2, this.cr);
+         for (let i = 0; i !== 6; i++) {
+             this.setVoltageColor(g, this.nodes[i].v);
+@@ -283,6 +294,60 @@ export class ThreePhaseMotorElm extends CircuitElm {
+         this.filteredSpeed = this.filteredSpeed * 0.98 + this.speed * 0.02;
+     }
+ 
++    edgePoint(p: Point, q: Point): Point {
++        // point où le segment p -> q rencontre le cercle du moteur
++        const c = this.motorCenter, R = this.cr + 1;
++        const ux = q.x - p.x, uy = q.y - p.y, L = Math.hypot(ux, uy) || 1;
++        const dx = ux / L, dy = uy / L, fx = p.x - c.x, fy = p.y - c.y;
++        const bb = fx * dx + fy * dy, cc = fx * fx + fy * fy - R * R, disc = bb * bb - cc;
++        if (disc < 0) return q;
++        const t = -bb - Math.sqrt(disc);
++        return t > 0 ? new Point(Math.round(p.x + t * dx), Math.round(p.y + t * dy)) : q;
++    }
++    drawNF(g: Graphics): void {
++        this.setBbox(this.point1, this.point2, this.cr);
++        const ends: Point[] = [];
++        for (let i = 0; i !== 6; i++) {
++            ends[i] = this.edgePoint(this.posts[i], this.motorCenter);
++            this.setVoltageColor(g, this.nodes[i].v);
++            CircuitElm.drawThickLine(g, this.posts[i], ends[i]);
++        }
++        for (let i = 0; i !== 3; i++) {
++            this.curcounts[i] = this.updateDotCountImpl(this.coilCurrents[i], this.curcounts[i]);
++            this.drawDots(g, this.posts[i*2],   ends[i*2],   this.curcounts[i]);
++            this.drawDots(g, ends[i*2+1], this.posts[i*2+1], this.curcounts[i]);
++        }
++        const c = this.motorCenter, ctx = g.context;
++        g.setColor(this.needsHighlight() ? CircuitElm.selectColor : CircuitElm.lightGrayColor);
++        ctx.beginPath(); ctx.arc(c.x, c.y, this.cr, 0, 2 * Math.PI); ctx.stroke();
++        // repère de rotation
++        const a = Math.round(this.angle * 300.0) / 300.0;
++        g.drawLine(c.x + (this.cr - 8) * Math.cos(a), c.y + (this.cr - 8) * Math.sin(a), c.x + (this.cr - 2) * Math.cos(a), c.y + (this.cr - 2) * Math.sin(a));
++        g.setColor(this.needsHighlight() ? CircuitElm.selectColor : CircuitElm.whiteColor);
++        ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
++        ctx.font = "bold 18px sans-serif"; g.drawString("M", c.x, c.y - 7);
++        ctx.font = "13px sans-serif"; g.drawString("3~", c.x, c.y + 11);
++        ctx.restore();
++        this.drawPosts(g);
++        g.save();
++        ctx.font = "10px sans-serif";
++        if (Math.abs(this.dy) > Math.abs(this.dx)) {
++            for (let i = 0; i !== 3; i++) {
++                g.drawString("UVW"[i] + "1", this.posts[i*2  ].x+4, this.posts[i*2  ].y+10);
++                g.drawString("UVW"[i] + "2", this.posts[i*2+1].x+4, this.posts[i*2+1].y-4);
++            }
++        } else {
++            ctx.textAlign = "center";
++            for (let i = 0; i !== 3; i++) {
++                g.drawString("UVW"[i] + "1", this.posts[i*2  ].x+11, this.posts[i*2  ].y-7);
++                g.drawString("UVW"[i] + "2", this.posts[i*2+1].x-11, this.posts[i*2+1].y-7);
++            }
++        }
++        g.restore();
++        this.filteredSpeed = this.filteredSpeed * 0.98 + this.speed * 0.02;
++        this.filteredTorque = this.filteredTorque * 0.98 + this.torque * 0.02;
++    }
++
+     static drawThickerLine(g: Graphics, pa: Point, pb: Point): void {
+         g.setLineWidth(6.0);
+         g.drawLine(pa.x, pa.y, pb.x, pb.y);
+@@ -296,9 +361,13 @@ export class ThreePhaseMotorElm extends CircuitElm {
+     }
+ 
+     getInfo(arr: string[]): void {
+-        arr[0] = "3-Phase Motor";
+-        this.getBasicInfo(arr);
+-        arr[3] = Locale.LS("speed") + " = " + CircuitElm.getUnitText(60 * Math.abs(this.filteredSpeed) / (2 * CircuitElm.pi), Locale.LS("RPM"));
++        arr[0] = Locale.LS("3-Phase Motor");
++        const ns = 60 * 50 / this.Zp, n = 60 * Math.abs(this.filteredSpeed) / (2 * CircuitElm.pi);
++        arr[1] = Locale.LS("speed") + " = " + Math.round(n) + " tr/min";
++        arr[1] += Math.abs(this.filteredSpeed) > 1 ? (this.filteredSpeed > 0 ? " (sens 1)" : " (sens 2, inverse)") : "";
++        arr[2] = "glissement = " + (100 * (ns - n) / ns).toFixed(1).replace(".", ",") + " %";
++        arr[3] = "couple = " + this.filteredTorque.toFixed(2).replace(".", ",") + " N·m";
++        arr[4] = "I eff. (enroulement U) = " + Math.sqrt(this.irms2).toFixed(2).replace(".", ",") + " A";
+     }
+ 
+     getCurrentIntoNode(n: number): number {
+@@ -314,6 +383,7 @@ export class ThreePhaseMotorElm extends CircuitElm {
+         if (n === 4) return new EditInfo("Rotor Resistance (ohms)", this.Rr, 0, 0);
+         if (n === 5) return new EditInfo("Friction coefficient (Nms/rad)", this.b, 0, 0);
+         if (n === 6) return new EditInfo("Moment of inertia (Kg.m^2)", this.J, 0, 0);
++        if (n === 7) return new EditInfo("Couple résistant à la vitesse de synchronisme (N·m)", this.Tr, 0, 0);
+         return null;
+     }
+ 
+@@ -325,8 +395,15 @@ export class ThreePhaseMotorElm extends CircuitElm {
+         if (ei.value > 0 && n === 4) this.Rr = ei.value;
+         if (n === 5) this.b = ei.value;
+         if (ei.value > 0 && n === 6) this.J = ei.value;
++        if (ei.value >= 0 && n === 7) this.Tr = ei.value;
+     }
+ 
++    getSti2dParam(k: string): number | null {
++        const ns = 60 * 50 / this.Zp, n = 60 * Math.abs(this.filteredSpeed) / (2 * CircuitElm.pi);
++        if (k === "n") return n; if (k === "g") return 100 * (ns - n) / ns; if (k === "T") return this.filteredTorque; if (k === "tr") return this.Tr; if (k === "I") return Math.sqrt(this.irms2);
++        return null;
++    }
++    setSti2dParam(k: string, v: number): void { if (k === "tr") this.Tr = v; }
+     canFlipX(): boolean { return false; }
+     canFlipY(): boolean { return false; }
+ }
 diff --git a/ts/TransistorModel.ts b/ts/TransistorModel.ts
-index 525512b..bfa69e1 100644
+index 525512b7..bfa69e1a 100644
 --- a/ts/TransistorModel.ts
 +++ b/ts/TransistorModel.ts
 @@ -178,6 +178,12 @@ export class TransistorModel implements Editable, Comparable<TransistorModel> {
@@ -227,10 +1666,15 @@ index 525512b..bfa69e1 100644
          // for LM324v2 OpAmpRealElm
          TransistorModel.loadInternalModel("xlm324v2-qpi 0 1.01e-16 333.3333333333333 0 1.5 0 0 2 1 1 0.0034482758620689655 0 1");
 diff --git a/ts/UIManager.ts b/ts/UIManager.ts
-index 5c268fa..c1a6876 100644
+index 5c268fa3..3e4a8e97 100644
 --- a/ts/UIManager.ts
 +++ b/ts/UIManager.ts
-@@ -559,7 +559,13 @@ export class UIManager {
+@@ -1,3 +1,4 @@
++import { Font } from "./Font";
+ /*
+     Copyright (C) Paul Falstad and Iain Sharp
+ 
+@@ -559,7 +560,13 @@ export class UIManager {
  
          try {
              euroRes       = qp.getBooleanValue("euroResistors", false);
@@ -244,11 +1688,84 @@ index 5c268fa..c1a6876 100644
              usRes         = qp.getBooleanValue("usResistors", false);
              showOhm       = qp.getBooleanValue("showOhm", this.getOptionFromStorage("showOhm", false));
              running       = qp.getBooleanValue("running", true);
+@@ -766,7 +773,7 @@ export class UIManager {
+         this.buttonPanel.appendChild(this.resetButton);
+ 
+         this.runStopButton = document.createElement('button');
+-        this.runStopButton.innerHTML = '<strong>RUN</strong>&nbsp;/&nbsp;Stop';
++        this.runStopButton.innerHTML = '<strong>MARCHE</strong>&nbsp;/&nbsp;arrêt';
+         this.runStopButton.className = 'topButton';
+         this.runStopButton.addEventListener('click', () => this.setSimRunning(!this.simIsRunning()));
+         this.buttonPanel.appendChild(this.runStopButton);
+@@ -1018,12 +1025,12 @@ export class UIManager {
+             if (this.app.stopMessage != null)
+                 return;
+             this.app.simRunning = true;
+-            this.runStopButton.innerHTML = '<strong>RUN</strong>&nbsp;/&nbsp;Stop';
++            this.runStopButton.innerHTML = '<strong>MARCHE</strong>&nbsp;/&nbsp;arrêt';
+             this.runStopButton.className = 'topButton';
+             this.app.timer.scheduleRepeating(this.app.FASTTIMER);
+         } else {
+             this.app.simRunning = false;
+-            this.runStopButton.innerHTML = 'Run&nbsp;/&nbsp;<strong>STOP</strong>';
++            this.runStopButton.innerHTML = 'marche&nbsp;/&nbsp;<strong>ARRÊT</strong>';
+             this.runStopButton.className = 'topButton-red';
+             this.app.timer.cancel();
+             this.repaint();
+@@ -1187,6 +1194,21 @@ export class UIManager {
+             this.app.consoleExceptionOccurred = true;
+         }
+ 
++        try {
++            if ((window as any).__stiShowTags !== false) {
++                const fN = new Font("SansSerif", 0, 11), fB = new Font("SansSerif", Font.BOLD, 11);
++                const cN = new Color(74, 144, 226), cH = new Color(242, 169, 0);
++                for (const ce of this.elmList) {
++                    const tag = ce.stiTag; if (!tag) continue;
++                    const hl = ce.stiHL; g.setFont(hl ? fB : fN);
++                    const bb = ce.boundingBox, w = g.measureWidth(tag);
++                    let x: number, y: number;
++                    if (bb.width >= bb.height) { x = bb.x + bb.width / 2 - w / 2; y = bb.y + bb.height + 12; }
++                    else { x = bb.x - w - 4; y = bb.y + bb.height / 2 + 4; }
++                    g.setColor(hl ? cH : cN); g.drawString(tag, x, y);
++                }
++            }
++        } catch (e) { }
+         // draw stopHighlightElm on top of everything else so it's always visible
+         try {
+             if (stopHighlightElm != null) {
 diff --git a/ts/VoltageElm.ts b/ts/VoltageElm.ts
-index 5dc3602..b75029e 100644
+index 5dc3602b..fd9cdaa2 100644
 --- a/ts/VoltageElm.ts
 +++ b/ts/VoltageElm.ts
-@@ -282,7 +282,7 @@ export class VoltageElm extends CircuitElm {
+@@ -184,7 +184,7 @@ export class VoltageElm extends CircuitElm {
+ 
+     stamp(): void {
+ 	const vsNode2 = this.internalResistance > 0 ? this.nodes[2] : this.nodes[1];
+-	if (this.waveform == VoltageElm.WF_DC)
++	if (this.waveform == VoltageElm.WF_DC && this.ovr == null)
+ 	    CircuitElm.sim.stampVoltageSource(this.nodes[0], vsNode2, this.voltSource, this.getVoltage());
+ 	else
+ 	    CircuitElm.sim.stampVoltageSource(this.nodes[0], vsNode2, this.voltSource);
+@@ -193,14 +193,16 @@ export class VoltageElm extends CircuitElm {
+     }
+     doStep(): void {
+ 	const vsNode2 = this.internalResistance > 0 ? this.nodes[2] : this.nodes[1];
+-	if (this.waveform != VoltageElm.WF_DC)
++	if (this.waveform != VoltageElm.WF_DC || this.ovr != null)
+ 	    CircuitElm.sim.updateVoltageSource(this.nodes[0], vsNode2, this.voltSource, this.getVoltage());
+     }
+     stepFinished(): void {
+ 	if (this.waveform == VoltageElm.WF_NOISE)
+ 	    this.noiseValue = (CircuitElm.app.random.nextDouble()*2-1) * this.maxVoltage + this.bias;
+     }
++    ovr: number | null = null;
+     getVoltage(): number {
++	if (this.ovr != null) return this.ovr;
+ 	if (this.waveform != VoltageElm.WF_DC && this.doDcAnalysis())
+ 	    return this.bias;
+ 
+@@ -282,7 +284,7 @@ export class VoltageElm extends CircuitElm {
      readonly circleSize = 17;
      setPoints(): void {
  	super.setPoints();
@@ -257,7 +1774,7 @@ index 5dc3602..b75029e 100644
  	    this.calcLeads(this.circleSize*2);
  	else
  	    this.calcLeads((this.waveform == VoltageElm.WF_DC || this.waveform == VoltageElm.WF_VAR) ? 8 : this.circleSize*2);
-@@ -290,7 +290,22 @@ export class VoltageElm extends CircuitElm {
+@@ -290,7 +292,22 @@ export class VoltageElm extends CircuitElm {
      draw(g: Graphics): void {
  	this.setBbox(this.x, this.y, this.x2, this.y2);
  	this.draw2Leads(g);
@@ -281,3 +1798,96 @@ index 5dc3602..b75029e 100644
  	    this.setBbox(this.point1, this.point2, this.circleSize);
  	    this.interpPoint(this.lead1!, this.lead2!, CircuitElm.ps1, .5);
  	    const xc = CircuitElm.ps1.x; const yc = CircuitElm.ps1.y;
+diff --git a/ts/public/locale/locale_fr.txt b/ts/public/locale/locale_fr.txt
+index 2712260d..af4cd843 100644
+--- a/ts/public/locale/locale_fr.txt
++++ b/ts/public/locale/locale_fr.txt
+@@ -289,7 +289,7 @@
+ "Current Required"="Courant Requis"
+ "Current Source"="Générateur de Courant"
+ "Current Source Ramp"="Générateur Rampe de Courant"
+-"Current Speed"="Vitesse d'Animation"
++"Current Speed"="Vitesse d'animation du courant"
+ "Current-Controlled Voltage Source"="Générateur de Tension contrôlé en Courant"
+ "Cut"="Couper"
+ "Cut</div>Ctrl-X"="Couper</DIV>Ctrl+X"
+@@ -542,7 +542,7 @@
+ "Plot X/Y"="Tracer X/Y"
+ "Potentiometer"="Potentiomètre"
+ "Potentiometer Divider"="Diviseur de Tension à Potentiomètre"
+-"Power Brightness"="Puissance Lumineuse"
++"Power Brightness"="Luminosité de la puissance dissipée"
+ "Power Factor"="Facteur de Puissance"
+ "Power Factor Correction"="Correction du Facteur de Puissance"
+ "Primary Inductance (H)"="Inductance Primaire (H)"
+@@ -575,7 +575,7 @@
+ "Relay XOR"="OU EXCLUSIF à relais"
+ "Relays"="Relais"
+ "Remove"="Enlever"
+-"Reset"="Reset"
++"Reset"="Réinitialiser"
+ "Reset Pin"="Pin du RESET"
+ "Resistance (ohms)"="Resistance (Ohm)"
+ "Resistor Cube"="Cube de Resistor"
+@@ -634,7 +634,7 @@
+ "Simple TL"="Simple TL"
+ "Simple, with distortion"="Simple, avec Distorsion"
+ "Simulated load"="Charge Simulée"
+-"Simulation Speed"="Vitesse de Simulation"
++"Simulation Speed"="Vitesse de simulation"
+ "Sine Wave"="Onde Sinusoïdale"
+ "Sine Wave Generator"="Générateur Sinusoïdal"
+ "Singular matrix!"="Matrice Singulière!"
+@@ -1671,3 +1671,16 @@
+ "turns ratio cannot be zero"="le rapport de transformation ne peut pas être zéro"
+ "unconnected nodes:"="nœuds non connectés :"
+ "wattmeter (old)"="wattmètre (ancien)"
++
++"Search components..."="Rechercher un composant…"
++
++"Passive Components"="Composants passifs"
++"Inputs and Sources"="Entrées et sources"
++"Outputs and Labels"="Sorties et étiquettes"
++"Active Components"="Composants actifs"
++"Active Building Blocks"="Blocs actifs (AOP, régulateurs…)"
++"Logic Gates, Input and Output"="Logique : portes, entrées, sorties"
++"Digital Chips"="Circuits intégrés numériques"
++"Analog and Hybrid Chips"="Circuits intégrés analogiques et mixtes"
++"Drag"="Déplacer"
++"Basic"="Base"
+diff --git a/ts/registerElements.ts b/ts/registerElements.ts
+index d10096a7..e468ae94 100644
+--- a/ts/registerElements.ts
++++ b/ts/registerElements.ts
+@@ -353,4 +353,31 @@ export function registerElements(): void {
+ // other elements
+ export function registerLastElements(): void {
+     CirSim.theApp.register("SubcircuitElm", new SubcircuitElm(0, 0));
++    registerSti2dPower();
++}
++
++// --- ajouts STI2D : électrotechnique et énergies renouvelables ---
++export function registerSti2dPower(): void {
++    CirSim.theApp.registerLazy({ name: "SectionneurElm", load: async () => (await import("./Sti2dPowerElms")).SectionneurElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 600, xmlDumpType: "Sectionneur", dumpClass: "SectionneurElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "DisjoncteurElm", load: async () => (await import("./Sti2dPowerElms")).DisjoncteurElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 601, xmlDumpType: "Disjoncteur", dumpClass: "DisjoncteurElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "ContactPuissanceElm", load: async () => (await import("./Sti2dPowerElms")).ContactPuissanceElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 602, xmlDumpType: "ContactPuissance", dumpClass: "ContactPuissanceElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "RelaisThermiqueElm", load: async () => (await import("./Sti2dPowerElms")).RelaisThermiqueElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 603, xmlDumpType: "RelaisThermique", dumpClass: "RelaisThermiqueElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "ReseauTriElm", load: async () => (await import("./Sti2dPowerElms")).ReseauTriElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 604, xmlDumpType: "Reseau3", dumpClass: "ReseauTriElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "PanneauPVElm", load: async () => (await import("./Sti2dPowerElms")).PanneauPVElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 610, xmlDumpType: "PanneauPV", dumpClass: "PanneauPVElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "EolienneElm", load: async () => (await import("./Sti2dPowerElms")).EolienneElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 611, xmlDumpType: "Eolienne", dumpClass: "EolienneElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "BatterieStiElm", load: async () => (await import("./Sti2dPowerElms")).BatterieStiElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 612, xmlDumpType: "BatterieSti", dumpClass: "BatterieStiElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "MoteurMonoElm", load: async () => (await import("./Sti2dPowerElms")).MoteurMonoElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 613, xmlDumpType: "MoteurMono", dumpClass: "MoteurMonoElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "RegulateurMPPTElm", load: async () => (await import("./Sti2dPowerElms")).RegulateurMPPTElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 614, xmlDumpType: "RegulateurMPPT", dumpClass: "RegulateurMPPTElm", shortcut: 0 });
++    CirSim.theApp.registerLazy({ name: "OnduleurElm", load: async () => (await import("./Sti2dPowerElms")).OnduleurElm as any, deps: ["RelayCoilElm","RelayContactElm"],
++        dumpType: 615, xmlDumpType: "Onduleur", dumpClass: "OnduleurElm", shortcut: 0 });
+ }
